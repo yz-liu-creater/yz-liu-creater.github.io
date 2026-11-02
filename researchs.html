@@ -14,7 +14,7 @@
   <meta name="description" content="刘宇哲 / Yuzhe Liu 的 Researchs 页面" />
   <title>Researchs | 刘宇哲</title>
   <link rel="stylesheet" href="style.css?v=20261002b" />
-  <script src="script.js?v=20261022a" defer></script>
+  <script src="script.js?v=20261102b" defer></script>
 </head>
 <body
   data-page="researchs"
@@ -68,8 +68,11 @@
       <article class="entry-panel research-entry">
         <span class="entry-index">02</span>
         <div>
-          <h2 data-i18n="entry.researchs.anonymous.title">Anonymous research pending public release</h2>
-          <p data-i18n="entry.researchs.anonymous.copy">Research details will be shared after public release.</p>
+          <h2 data-i18n="entry.researchs.acct.title">ACCT: Asymmetric Cross-LLM Context Transfer</h2>
+          <p data-i18n="entry.researchs.acct.copy">As a principal researcher, I helped develop ACCT, which enables KV cache transfer between models of different scales within the same model family. It selects query-relevant context tokens, allocates a shared KV budget across target layers and heads, and transforms source KV into sparse target KV, enabling the target model to reuse context computation without reprocessing the original context.</p>
+        </div>
+        <div class="research-actions" aria-label="ACCT resources">
+          <a class="research-action" href="https://arxiv.org/abs/2610.42116" target="_blank" rel="noreferrer" data-i18n="entry.researchs.paper">Paper</a>
         </div>
       </article>
     </section>
