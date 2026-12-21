@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 76" fill="none" stroke="#24241f" stroke-width="1.25">
+  <path d="M3 64h116" opacity=".6"/>
+  <path d="M6.0 60V52" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M11.2 60V49" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M16.4 60V43" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M21.6 60V46" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M26.8 60V41" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M32.0 60V32" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M37.2 60V27" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M42.4 60V33" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M47.6 60V42" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M52.8 60V37" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M58.0 60V44" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M63.2 60V50" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M68.4 60V48" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M73.6 60V40" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M78.8 60V34" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M84.0 60V41" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M89.2 60V35" stroke="#24241f" stroke-width="2.5"/>
+  <path d="M94.4 60V25" stroke="#bc4c30" stroke-width="2.5"/>
+  <path d="M99.6 60V26" stroke="#bc4c30" stroke-width="2.5"/>
+  <path d="M104.8 60V18" stroke="#bc4c30" stroke-width="2.5"/>
+  <path d="M110.0 60V21" stroke="#bc4c30" stroke-width="2.5"/>
+  <path d="M115.2 60V15" stroke="#bc4c30" stroke-width="2.5"/>
+  <path stroke="none" fill="#bc4c30" d="M86 8h1v61h-1z" opacity=".55"/>
+</svg>

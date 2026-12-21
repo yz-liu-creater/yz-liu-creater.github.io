@@ -1,272 +1,214 @@
-const root = document.documentElement;
-const shell = document.querySelector(".site-shell");
-const navLinks = Array.from(document.querySelectorAll(".nav-links a[data-nav]"));
-const languageButtons = Array.from(document.querySelectorAll(".lang-option[data-lang]"));
-const themeButton = document.querySelector("[data-theme-toggle]");
-const translatableNodes = Array.from(document.querySelectorAll("[data-i18n]"));
-const metaDescription = document.querySelector('meta[name="description"]');
-const currentPage = document.body.dataset.page || "about";
-
-const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const languageStorageKey = "yuzhe-site-language";
-const supportedLanguages = ["en", "zh"];
-const themeStorageKey = "yuzhe-site-theme";
-const supportedThemes = ["light", "dark"];
-let currentTheme = "light";
-
 const translations = {
   en: {
     "nav.about": "About",
     "nav.researchs": "Researchs",
     "nav.projects": "Projects",
     "nav.blogs": "Blogs",
+    "nav.label": "Main navigation",
+    "nav.skip": "Skip to content",
+    "theme.toDark": "Switch to dark mode",
+    "theme.toLight": "Switch to light mode",
     "action.email": "Email",
-    "theme.toDark": "Switch to dark theme",
-    "theme.toLight": "Switch to light theme",
-    "home.eyebrow": "Tsinghua University",
-    "home.headline": "Computer Science and Finance dual-degree undergraduate at Tsinghua University. Researching LLMs and Transformers at THU College AI ΔI Lab.",
-    "home.muted": "Exploring large-scale models, model quantization, and the intersection of intelligence, systems, and markets.",
-    "home.signal.degree": "CS × Finance",
-    "home.signal.llm": "LLM / Transformer",
-    "home.signal.quant": "Quantization",
-    "portal.researchs.title": "Researchs",
-    "portal.researchs.copy": "Publications and research notes after release.",
-    "portal.projects.title": "Projects",
-    "portal.projects.copy": "Selected repos, demos, and tools.",
-    "portal.blogs.title": "Blogs",
-    "portal.blogs.copy": "Essays, notes, and longer thoughts.",
-    "page.researchs.eyebrow": "Researchs",
-    "page.researchs.title": "Researchs",
-    "page.projects.eyebrow": "Projects",
-    "page.projects.title": "Projects",
+    "action.copy": "Copy email address",
+    "action.copied": "Copied",
+    "action.manual": "Select and copy the address",
+    "action.top": "Back to top",
+    "action.enlarge": "View full portrait",
+    "action.close": "Close portrait",
+    "home.photo": "Yuzhe Liu holding a camera",
+    "home.school": "Tsinghua University",
+    "home.study": "I’m an undergraduate studying Computer Science and Finance at {school}.",
+    "home.focus": "At {lab}, I study how large language models can store and reuse long contexts more efficiently.",
+    "home.selected": "Selected work",
+    "work.paper": "Research",
+    "work.project": "Project",
+    "work.acct": "Asymmetric cross-LLM context transfer",
+    "work.gracekv": "KV cache compression under a fixed budget",
+    "work.data": "Predicting 28-day U.S. stock returns",
+    "entry.researchs.title":
+      "Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression",
+    "entry.researchs.acct.title": "ACCT: Asymmetric Cross-LLM Context Transfer",
     "entry.projects.kicker": "Data Mining Course Project",
     "entry.projects.title": "DataCrunch-2 Stock Return Prediction",
-    "entry.projects.copy": "A CrunchDAO DataCrunch-2 project that predicts 28-day U.S. stock returns from anonymized features. It uses gap-aware rolling validation and Extra Trees, ranking 186th with a score of 0.0556.",
     "entry.projects.link": "View repository",
-    "page.blogs.eyebrow": "Blogs",
-    "page.blogs.title": "Blogs",
-    "entry.researchs.title": "Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression",
-    "entry.researchs.copy": "As a co-first author, I helped develop GraceKV, which formulates KV cache compression under a fixed cache budget as a global resource allocation problem, adaptively balancing information coverage and local resolution across layers, KV heads, and context positions. It requires no additional training, runs entirely on GPU, and retains useful task behavior even in a 128x stress test, though the loss varies by task.",
+    "entry.researchs.copy":
+      "As a co-first author, I helped develop GraceKV. Given a fixed memory budget, it decides which parts of a context to keep and how precisely to store them across layers and KV heads. It runs entirely on the GPU without additional training. At 128× compression, the amount of performance retained varies by task.",
+    "entry.researchs.acct.copy":
+      "As a principal researcher on ACCT, I worked on transferring context between language models of different sizes within the same family. ACCT selects tokens relevant to a query, distributes a shared cache budget across the target model’s layers and heads, and transforms the source cache into a sparse target cache. The target model can then skip reprocessing the original context.",
+    "entry.researchs.paper": "Read paper",
     "entry.researchs.project": "Project page",
-    "entry.researchs.paper": "Paper",
-    "entry.researchs.acct.title": "ACCT: Asymmetric Cross-LLM Context Transfer",
-    "entry.researchs.acct.copy": "As a principal researcher, I helped develop ACCT, which enables KV cache transfer between models of different scales within the same model family. It selects query-relevant context tokens, allocates a shared KV budget across target layers and heads, and transforms source KV into sparse target KV, enabling the target model to reuse context computation without reprocessing the original context.",
-    "empty.title": "No public entries yet",
-    "empty.researchs.copy": "Research content will be listed here when it is ready for public viewing.",
-    "empty.projects.copy": "Project writeups and links will appear here when they are ready.",
-    "empty.blogs.copy": "Published writing will appear here when the archive is ready.",
+    "entry.projects.copy":
+      "For the CrunchDAO DataCrunch-2 challenge, I used anonymized features to predict U.S. stock returns over the next 28 days. I compared models using rolling validation with a gap between training and validation periods. The Extra Trees model placed 186th with a score of 0.0556.",
+    "empty.blogs": "No posts yet.",
   },
   zh: {
     "nav.about": "关于",
     "nav.researchs": "研究",
     "nav.projects": "项目",
     "nav.blogs": "博客",
-    "action.email": "邮箱",
+    "nav.label": "主导航",
+    "nav.skip": "跳到正文",
     "theme.toDark": "切换到深色模式",
     "theme.toLight": "切换到浅色模式",
-    "home.eyebrow": "清华大学",
-    "home.headline": "清华大学计算机与金融双学位本科生，目前在 THU College AI ΔI Lab 从事 LLM 和 Transformer 相关研究。",
-    "home.muted": "关注大模型、模型量化，以及智能系统与市场的交叉方向。",
-    "home.signal.degree": "计算机 × 金融",
-    "home.signal.llm": "LLM / Transformer",
-    "home.signal.quant": "模型量化",
-    "portal.researchs.title": "研究",
-    "portal.researchs.copy": "公开论文和研究记录将在发布后整理在这里。",
-    "portal.projects.title": "项目",
-    "portal.projects.copy": "公开项目、仓库和工具会整理在这里。",
-    "portal.blogs.title": "博客",
-    "portal.blogs.copy": "公开文章、随笔和长文本会放在这里。",
-    "page.researchs.eyebrow": "研究",
-    "page.researchs.title": "研究",
-    "page.projects.eyebrow": "项目",
-    "page.projects.title": "项目",
+    "action.email": "邮箱",
+    "action.copy": "复制邮箱地址",
+    "action.copied": "已复制",
+    "action.manual": "请选择并复制邮箱地址",
+    "action.top": "回到顶部",
+    "action.enlarge": "查看完整照片",
+    "action.close": "关闭照片",
+    "home.photo": "手持相机的刘宇哲",
+    "home.school": "清华大学",
+    "home.study": "我在{school}攻读计算机与金融双学位。",
+    "home.focus": "我在 {lab} 研究如何让大语言模型更高效地存储和复用长上下文。",
+    "home.selected": "代表作",
+    "work.paper": "研究",
+    "work.project": "项目",
+    "work.acct": "非对称跨模型上下文迁移",
+    "work.gracekv": "固定预算下的 KV 缓存压缩",
+    "work.data": "美股 28 天收益预测",
+    "entry.researchs.title": "每个缓存条目各得其所：面向 KV 缓存压缩的分辨率与覆盖度全局分配",
+    "entry.researchs.acct.title": "ACCT：非对称跨大语言模型上下文迁移",
     "entry.projects.kicker": "数据挖掘课程大作业",
     "entry.projects.title": "DataCrunch-2 股票收益预测",
-    "entry.projects.copy": "基于 CrunchDAO DataCrunch-2 的美股收益预测项目：使用匿名化特征预测未来 28 天收益，通过带隔离期的滚动验证选择 Extra Trees 模型，最终榜单第 186 名，Score 0.0556。",
     "entry.projects.link": "查看 GitHub 仓库",
-    "page.blogs.eyebrow": "博客",
-    "page.blogs.title": "博客",
-    "entry.researchs.title": "每个缓存条目各得其所：面向 KV 缓存压缩的分辨率与覆盖度全局分配",
-    "entry.researchs.copy": "作为共同第一作者，我参与提出 GraceKV，将固定缓存预算下的 KV 缓存压缩建模为全局资源分配，在不同层、KV 头和上下文位置之间自适应权衡信息覆盖与局部分辨率。该方法无需额外训练、全程在 GPU 上运行；在 128 倍压力测试下仍保留可用的任务行为，但损失随任务而异。",
+    "entry.researchs.copy":
+      "作为共同第一作者，我参与提出了 GraceKV。在固定的缓存预算下，它为不同层和 KV 头分配空间，决定保留哪些上下文，以及用多高的精度存储。整个过程在 GPU 上完成，无需额外训练。在 128 倍压缩的压力测试中，不同任务的性能损失有所差异。",
+    "entry.researchs.acct.copy":
+      "作为主要研究者，我参与提出了 ACCT，让同一模型家族中不同规模的模型能够复用上下文计算。ACCT 先选出与查询有关的词元，再为目标模型的各层和注意力头分配缓存预算，将源模型的 KV 缓存转换为稀疏的目标缓存。这样，目标模型就无需重新处理原始上下文。",
+    "entry.researchs.paper": "阅读论文",
     "entry.researchs.project": "项目主页",
-    "entry.researchs.paper": "论文",
-    "entry.researchs.acct.title": "ACCT：非对称跨大语言模型上下文迁移",
-    "entry.researchs.acct.copy": "作为主要研究者，我参与提出 ACCT，实现同一模型家族内不同规模模型之间的 KV 缓存迁移，通过选择与查询相关的上下文词元、在目标模型各层与 KV 头之间分配共享缓存预算，并将源模型 KV 转换为稀疏的目标模型 KV，使目标模型无需重新处理原始上下文即可复用上下文计算。",
-    "empty.title": "暂无公开内容",
-    "empty.researchs.copy": "相关研究内容准备公开后会在这里展示。",
-    "empty.projects.copy": "项目介绍和链接准备公开后会在这里展示。",
-    "empty.blogs.copy": "公开写作归档准备好后会在这里展示。",
-  }
+    "entry.projects.copy":
+      "在 CrunchDAO DataCrunch-2 项目中，我用匿名化特征预测美股未来 28 天的收益。我用滚动验证比较不同模型，在训练期和验证期之间留出隔离期。最终使用的 Extra Trees 模型以 0.0556 的得分位列第 186 名。",
+    "empty.blogs": "还没有公开的文章。",
+  },
 };
 
-function normalizeLanguage(language) {
-  return supportedLanguages.includes(language) ? language : "en";
-}
+const root = document.documentElement;
+const { body } = document;
+const themeStorageKey = "yuzhe-site-theme";
+const languageStorageKey = "yuzhe-site-language";
+const themeButton = document.querySelector(".theme");
+const langButton = document.querySelector(".lang");
+const copyButton = document.querySelector(".copy");
+const address = document.querySelector(".address a");
+const statusText = document.querySelector('[role="status"]');
+let language;
+let feedbackTimer;
 
-function normalizeTheme(theme) {
-  return supportedThemes.includes(theme) ? theme : "light";
-}
-
-function getStoredTheme() {
+function readPreference(key) {
   try {
-    return localStorage.getItem(themeStorageKey);
-  } catch (error) {
+    return localStorage.getItem(key);
+  } catch {
     return null;
   }
 }
-
-function setStoredTheme(theme) {
+function savePreference(key, value) {
   try {
-    localStorage.setItem(themeStorageKey, theme);
-  } catch (error) {
-    // Storage can be unavailable in restricted contexts.
+    localStorage.setItem(key, value);
+  } catch {
+    // Keep the controls usable when storage is blocked.
   }
 }
-
-function getInitialTheme() {
-  const storedTheme = getStoredTheme();
-
-  if (supportedThemes.includes(storedTheme)) {
-    return storedTheme;
-  }
-
-  return normalizeTheme(root.dataset.theme);
+function label(el, text) {
+  el.setAttribute("aria-label", text);
+  el.title = text;
+}
+function themeLabel() {
+  label(themeButton, translations[language][root.dataset.theme === "dark" ? "theme.toLight" : "theme.toDark"]);
 }
 
-function updateThemeControl(language = document.body.dataset.language || "en") {
-  if (!themeButton) return;
-
-  const isDark = currentTheme === "dark";
-  const strings = translations[normalizeLanguage(language)];
-  const label = strings[isDark ? "theme.toLight" : "theme.toDark"];
-  const icon = themeButton.querySelector(".theme-icon");
-
-  themeButton.setAttribute("aria-label", label);
-  themeButton.setAttribute("title", label);
-  themeButton.setAttribute("aria-pressed", String(isDark));
-
-  if (icon) {
-    icon.textContent = isDark ? "☀" : "☾";
-  }
-}
-
-function applyTheme(theme, shouldPersist = true) {
-  currentTheme = normalizeTheme(theme);
-  root.dataset.theme = currentTheme;
-  updateThemeControl();
-
-  if (shouldPersist) {
-    setStoredTheme(currentTheme);
-  }
-}
-
-function getStoredLanguage() {
-  try {
-    return localStorage.getItem(languageStorageKey);
-  } catch (error) {
-    return null;
-  }
-}
-
-function setStoredLanguage(language) {
-  try {
-    localStorage.setItem(languageStorageKey, language);
-  } catch (error) {
-    // Storage can be unavailable in restricted contexts.
-  }
-}
-
-function getInitialLanguage() {
-  const storedLanguage = getStoredLanguage();
-
-  if (supportedLanguages.includes(storedLanguage)) {
-    return storedLanguage;
-  }
-
-  const browserLanguages = navigator.languages?.length
-    ? navigator.languages
-    : [navigator.language || ""];
-
-  return browserLanguages.some((language) => language.toLowerCase().startsWith("zh"))
-    ? "zh"
-    : "en";
-}
-
-function setPointerPosition(event) {
-  if (prefersReducedMotion.matches) return;
-
-  const x = event.clientX / window.innerWidth - 0.5;
-  const y = event.clientY / window.innerHeight - 0.5;
-
-  root.style.setProperty("--mx", x.toFixed(3));
-  root.style.setProperty("--my", y.toFixed(3));
-}
-
-function handleScroll() {
-  if (!shell) return;
-
-  shell.classList.toggle("is-scrolled", window.scrollY > 8);
-}
-
-function setActiveNav(page) {
-  navLinks.forEach((link) => link.classList.remove("active"));
-  navLinks
-    .find((link) => link.dataset.nav === page)
-    ?.classList.add("active");
-}
-
-function applyLanguage(language, shouldPersist = true) {
-  const selectedLanguage = normalizeLanguage(language);
-  const strings = translations[selectedLanguage];
-
-  root.lang = selectedLanguage === "zh" ? "zh-CN" : "en";
-  document.body.dataset.language = selectedLanguage;
-
-  translatableNodes.forEach((node) => {
-    const translatedText = strings[node.dataset.i18n];
-
-    if (translatedText) {
-      node.textContent = translatedText;
-    }
+function applyLanguage(lang) {
+  language = lang;
+  const strings = translations[lang];
+  const zh = lang === "zh";
+  root.lang = zh ? "zh-CN" : "en";
+  document.title = zh ? body.dataset.titleZh : body.dataset.titleEn;
+  document.querySelector('meta[name="description"]').content = zh
+    ? body.dataset.descriptionZh
+    : body.dataset.descriptionEn;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = strings[el.dataset.i18n];
   });
-
-  const title = selectedLanguage === "zh"
-    ? document.body.dataset.titleZh
-    : document.body.dataset.titleEn;
-  const description = selectedLanguage === "zh"
-    ? document.body.dataset.descriptionZh
-    : document.body.dataset.descriptionEn;
-
-  if (title) {
-    document.title = title;
-  }
-
-  if (metaDescription && description) {
-    metaDescription.setAttribute("content", description);
-  }
-
-  languageButtons.forEach((button) => {
-    const isActive = button.dataset.lang === selectedLanguage;
-    button.classList.toggle("active", isActive);
-    button.setAttribute("aria-pressed", String(isActive));
+  document.querySelectorAll("[data-label]").forEach((el) => {
+    const value = strings[el.dataset.label];
+    el.setAttribute("aria-label", value);
+    if (el.matches("button, a")) el.title = value;
   });
+  // Language-specific word order, while keeping emphasized names as text.
+  document.querySelectorAll("[data-bio]").forEach((el) => {
+    const [start, name, end] = strings[el.dataset.bio].split(/[{}]/);
+    const strong = document.createElement("strong");
+    strong.textContent = name === "school" ? strings["home.school"] : "THU College AI ΔI Lab";
+    el.replaceChildren(start, strong, end);
+  });
+  document.querySelectorAll("[data-portrait]").forEach((img) => (img.alt = strings["home.photo"]));
+  const project = document.querySelector("[data-grace]");
+  if (project) project.href = zh ? "gracekv/zh.html" : "gracekv/index.html";
+  langButton.textContent = zh ? "EN" : "中文";
+  langButton.lang = zh ? "en" : "zh-CN";
+  label(langButton, zh ? "EN · Switch to English" : "切换到中文");
+  statusText.textContent = "";
+  themeLabel();
+}
+function initPreferences() {
+  const saved = readPreference(languageStorageKey);
+  const isChinese = (navigator.languages || [navigator.language]).some((locale) => /^zh/i.test(locale));
+  root.dataset.theme = readPreference(themeStorageKey) === "dark" ? "dark" : "light";
+  applyLanguage(saved === "zh" || saved === "en" ? saved : isChinese ? "zh" : "en");
+}
+initPreferences();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) initPreferences();
+});
+window.addEventListener("storage", (event) => {
+  if ([themeStorageKey, languageStorageKey, null].includes(event.key)) initPreferences();
+});
+langButton.addEventListener("click", () => {
+  applyLanguage(language === "zh" ? "en" : "zh");
+  savePreference(languageStorageKey, language);
+});
+themeButton.addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  savePreference(themeStorageKey, root.dataset.theme);
+  themeLabel();
+});
 
-  updateThemeControl(selectedLanguage);
-
-  if (shouldPersist) {
-    setStoredLanguage(selectedLanguage);
+copyButton.addEventListener("click", async () => {
+  clearTimeout(feedbackTimer);
+  try {
+    await navigator.clipboard.writeText(address.textContent.trim());
+    statusText.textContent = translations[language]["action.copied"];
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(address);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    statusText.textContent = translations[language]["action.manual"];
   }
+  feedbackTimer = setTimeout(() => (statusText.textContent = ""), 2300);
+});
+
+const portrait = document.querySelector(".portrait");
+const lightbox = document.querySelector("#lightbox");
+if (portrait && lightbox?.showModal) {
+  portrait.setAttribute("aria-haspopup", "dialog");
+  portrait.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    lightbox.showModal();
+  });
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
 }
 
-languageButtons.forEach((button) => {
-  button.addEventListener("click", () => applyLanguage(button.dataset.lang));
-});
-themeButton?.addEventListener("click", () => {
-  applyTheme(currentTheme === "dark" ? "light" : "dark");
-});
-window.addEventListener("pointermove", setPointerPosition, { passive: true });
-window.addEventListener("scroll", handleScroll, { passive: true });
-handleScroll();
-setActiveNav(currentPage);
-applyTheme(getInitialTheme(), false);
-applyLanguage(getInitialLanguage(), false);
+// Do not count local previews.
+if (location.hostname === "yz-liu-creater.github.io") {
+  const counter = document.createElement("script");
+  counter.dataset.goatcounter = "https://yuzheliu.goatcounter.com/count";
+  counter.src = "https://gc.zgo.at/count.js";
+  counter.async = true;
+  document.head.append(counter);
+}

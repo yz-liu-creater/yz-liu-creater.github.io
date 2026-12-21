@@ -1,908 +1,1373 @@
 <!doctype html>
+
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f7f9f6" />
-  <meta
-    name="description"
-    content="GraceKV globally allocates KV cache resolution and coverage across layers, heads, and context regions under a shared cache budget."
-  />
-  <meta name="author" content="Haolin Tian, Yuzhe Liu, Tonghan Wang (田昊霖, 刘宇哲, 王同翰)" />
-  <meta property="og:type" content="article" />
-  <meta property="og:site_name" content="GraceKV" />
-  <meta property="og:title" content="GraceKV: Global Allocation for KV Cache Compression" />
-  <meta
-    property="og:description"
-    content="Every cache entry earns its place. Allocate resolution and coverage globally under one shared KV cache budget."
-  />
-  <meta property="og:url" content="https://yz-liu-creater.github.io/gracekv/" />
-  <meta property="og:image" content="https://yz-liu-creater.github.io/gracekv/assets/og-gracekv.webp" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="GraceKV: Global Allocation for KV Cache Compression" />
-  <meta
-    name="twitter:description"
-    content="A global resource allocation approach to KV cache compression, with useful task behavior retained in a 128x stress test."
-  />
-  <meta name="twitter:image" content="https://yz-liu-creater.github.io/gracekv/assets/og-gracekv.webp" />
-  <link rel="canonical" href="https://yz-liu-creater.github.io/gracekv/" />
-  <link rel="alternate" hreflang="en" href="https://yz-liu-creater.github.io/gracekv/" />
-  <link rel="alternate" hreflang="zh-CN" href="https://yz-liu-creater.github.io/gracekv/zh.html" />
-  <link rel="alternate" hreflang="x-default" href="https://yz-liu-creater.github.io/gracekv/" />
-  <link rel="preload" as="image" href="assets/method-overview.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=20260812g" />
-  <script src="script.js?v=20260812g" defer></script>
-  <title>GraceKV | Global Allocation for KV Cache Compression</title>
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ScholarlyArticle",
-      "headline": "Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression",
-      "name": "GraceKV",
-      "datePublished": "2026-08-07",
-      "identifier": "https://doi.org/10.48550/arXiv.2608.07001",
-      "url": "https://arxiv.org/abs/2608.07001",
-      "author": [
-        { "@type": "Person", "name": "Haolin Tian" },
-        { "@type": "Person", "name": "Yuzhe Liu" },
-        { "@type": "Person", "name": "Tonghan Wang" }
-      ],
-      "affiliation": {
-        "@type": "CollegeOrUniversity",
-        "name": "Tsinghua University"
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#faf9f5" name="theme-color" />
+    <meta
+      content="GraceKV globally allocates KV cache resolution and coverage across layers, heads, and context regions under a shared cache budget."
+      name="description"
+    />
+    <meta content="Haolin Tian, Yuzhe Liu, Tonghan Wang (田昊霖, 刘宇哲, 王同翰)" name="author" />
+    <meta content="article" property="og:type" />
+    <meta content="GraceKV" property="og:site_name" />
+    <meta content="GraceKV: Global Allocation for KV Cache Compression" property="og:title" />
+    <meta
+      content="Every cache entry earns its place. Allocate resolution and coverage globally under one shared KV cache budget."
+      property="og:description"
+    />
+    <meta content="https://yz-liu-creater.github.io/gracekv/" property="og:url" />
+    <meta content="https://yz-liu-creater.github.io/gracekv/assets/og-gracekv.webp" property="og:image" />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="GraceKV: Global Allocation for KV Cache Compression" name="twitter:title" />
+    <meta
+      content="A global resource allocation approach to KV cache compression, with useful task behavior retained in a 128x stress test."
+      name="twitter:description"
+    />
+    <meta content="https://yz-liu-creater.github.io/gracekv/assets/og-gracekv.webp" name="twitter:image" />
+    <link href="https://yz-liu-creater.github.io/gracekv/" rel="canonical" />
+    <link href="https://yz-liu-creater.github.io/gracekv/" hreflang="en" rel="alternate" />
+    <link href="https://yz-liu-creater.github.io/gracekv/zh.html" hreflang="zh-CN" rel="alternate" />
+    <link href="https://yz-liu-creater.github.io/gracekv/" hreflang="x-default" rel="alternate" />
+
+    <link href="../assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <script>
+      try {
+        if (localStorage.getItem("yuzhe-site-theme") === "dark") document.documentElement.dataset.theme = "dark";
+      } catch {}
+    </script>
+    <link href="style.css?v=20261221b" rel="stylesheet" />
+    <script defer="" src="script.js?v=20261221b"></script>
+    <title>GraceKV | Global Allocation for KV Cache Compression</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "headline": "Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression",
+        "name": "GraceKV",
+        "datePublished": "2026-08-07",
+        "identifier": "https://doi.org/10.48550/arXiv.2608.07001",
+        "url": "https://arxiv.org/abs/2608.07001",
+        "author": [
+          { "@type": "Person", "name": "Haolin Tian" },
+          { "@type": "Person", "name": "Yuzhe Liu" },
+          { "@type": "Person", "name": "Tonghan Wang" }
+        ],
+        "affiliation": {
+          "@type": "CollegeOrUniversity",
+          "name": "Tsinghua University"
+        }
       }
-    }
-  </script>
-</head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
-
-  <svg class="icon-sprite" aria-hidden="true">
-    <symbol id="icon-file-text" viewBox="0 0 24 24">
-      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-      <path d="M14 2v6h6M8 13h8M8 17h8M8 9h2" />
-    </symbol>
-    <symbol id="icon-external" viewBox="0 0 24 24">
-      <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-    </symbol>
-    <symbol id="icon-copy" viewBox="0 0 24 24">
-      <rect width="14" height="14" x="8" y="8" rx="2" />
-      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-    </symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24">
-      <path d="m20 6-11 11-5-5" />
-    </symbol>
-    <symbol id="icon-menu" viewBox="0 0 24 24">
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </symbol>
-    <symbol id="icon-x" viewBox="0 0 24 24">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </symbol>
-    <symbol id="icon-arrow-down" viewBox="0 0 24 24">
-      <path d="M12 5v14M19 12l-7 7-7-7" />
-    </symbol>
-  </svg>
-
-  <header class="site-header" data-header>
-    <div class="header-inner">
-      <a class="wordmark" href="#top" aria-label="GraceKV home">GraceKV</a>
-
-      <button
-        class="menu-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="site-nav"
-        aria-label="Open navigation"
-        title="Open navigation"
-        data-menu-toggle
-      >
-        <svg class="menu-icon" aria-hidden="true"><use href="#icon-menu"></use></svg>
-        <svg class="close-icon" aria-hidden="true"><use href="#icon-x"></use></svg>
-      </button>
-
-      <nav class="site-nav" id="site-nav" aria-label="Paper navigation" data-site-nav>
-        <a href="#overview" data-section-link="overview">Overview</a>
-        <a href="#walkthrough" data-section-link="walkthrough">Walkthrough</a>
-        <a href="#method" data-section-link="method">Method</a>
-        <a href="#results" data-section-link="results">Results</a>
-        <a href="#citation" data-section-link="citation">Citation</a>
-      </nav>
-
-      <div class="header-tools">
-        <div class="language-switch" aria-label="Language">
-          <a href="index.html" lang="en" hreflang="en" aria-current="page">EN</a>
-          <span aria-hidden="true">/</span>
-          <a href="zh.html" lang="zh-CN" hreflang="zh-CN">中文</a>
-        </div>
-        <a
-          class="header-paper"
-          href="https://arxiv.org/pdf/2608.07001"
-          target="_blank"
-          rel="noreferrer"
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <svg aria-hidden="true" class="icon-sprite">
+      <symbol id="icon-file-text" viewbox="0 0 24 24">
+        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+        <path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"></path>
+      </symbol>
+      <symbol id="icon-external" viewbox="0 0 24 24">
+        <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+      </symbol>
+      <symbol id="icon-copy" viewbox="0 0 24 24">
+        <rect height="14" rx="2" width="14" x="8" y="8"></rect>
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+      </symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="icon-check" viewbox="0 0 24 24">
+        <path d="m20 6-11 11-5-5"></path>
+      </symbol>
+    </svg>
+    <header class="site-header" data-header="">
+      <div class="header-inner">
+        <a class="wordmark" href="../researchs.html"
+          ><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"></path></svg>Research</a
         >
-          <svg aria-hidden="true"><use href="#icon-file-text"></use></svg>
-          <span>Paper</span>
-        </a>
-      </div>
-    </div>
-  </header>
 
-  <main id="main-content">
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-media" aria-hidden="true"></div>
-      <div class="hero-overlay" aria-hidden="true"></div>
-      <div class="hero-inner">
-        <p class="hero-kicker"><span>arXiv 2026</span><span>Machine Learning</span></p>
-        <h1 id="hero-title">GraceKV</h1>
-        <p class="paper-title">
-          Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression
-        </p>
+        <nav aria-label="Paper navigation" class="site-nav" data-site-nav="" id="site-nav">
+          <a data-section-link="overview" href="#overview">Overview</a>
+          <a data-section-link="walkthrough" href="#walkthrough">Case study</a>
+          <a data-section-link="method" href="#method">Method</a>
+          <a data-section-link="results" href="#results">Results</a>
+          <a data-section-link="citation" href="#citation">Cite</a>
+        </nav>
+        <div class="header-tools">
+          <a class="language" href="zh.html" hreflang="zh-CN" lang="zh-CN">中文</a>
 
-        <ul class="author-list" aria-label="Authors">
-          <li>
-            <a href="https://arxiv.org/search/cs?searchtype=author&amp;query=Tian%2C+H" target="_blank" rel="noreferrer">Haolin Tian<sup>*</sup></a>
-          </li>
-          <li><a href="../index.html">Yuzhe Liu<sup>*</sup></a></li>
-          <li>
-            <a href="https://arxiv.org/search/cs?searchtype=author&amp;query=Wang%2C+T" target="_blank" rel="noreferrer">Tonghan Wang<sup>&dagger;</sup></a>
-          </li>
-        </ul>
-        <p class="author-note">* Equal contribution &nbsp; &dagger; Corresponding author</p>
-        <p class="affiliation">Tsinghua University, Beijing, China</p>
-
-        <div class="hero-actions" aria-label="Paper resources">
-          <a class="action action-primary" href="https://arxiv.org/pdf/2608.07001" target="_blank" rel="noreferrer">
-            <svg aria-hidden="true"><use href="#icon-file-text"></use></svg>
-            <span>Read paper</span>
-          </a>
-          <a class="action action-secondary" href="https://arxiv.org/html/2608.07001v1" target="_blank" rel="noreferrer">
-            <span>arXiv HTML</span>
-            <svg aria-hidden="true"><use href="#icon-external"></use></svg>
-          </a>
-          <button class="action action-secondary" type="button" data-copy-citation>
-            <svg aria-hidden="true"><use href="#icon-copy"></use></svg>
-            <span data-copy-label>Copy BibTeX</span>
+          <button aria-label="Switch to dark mode" class="theme" type="button">
+            <svg
+              aria-hidden="true"
+              class="i moon"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.65"
+              viewbox="0 0 24 24"
+              width="20"
+            >
+              <path d="M21.3 13A9.4 9.4 0 0 1 11 2.7 9.4 9.4 0 1 0 21.3 13Z"></path></svg
+            ><svg
+              aria-hidden="true"
+              class="i sun"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.65"
+              viewbox="0 0 24 24"
+              width="20"
+            >
+              <circle cx="12" cy="12" r="4.1"></circle>
+              <path d="M12 1.5v2m0 17v2M1.5 12h2m17 0h2M4.6 4.6 6 6m12 12 1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"></path>
+            </svg>
           </button>
         </div>
       </div>
-
-      <a class="hero-jump" href="#overview" aria-label="Continue to overview" title="Continue to overview">
-        <svg aria-hidden="true"><use href="#icon-arrow-down"></use></svg>
-      </a>
-    </section>
-
-    <section class="signal-band" aria-label="GraceKV highlights">
-      <div class="signal-inner">
-        <div class="signal-item">
-          <strong>Global</strong>
-          <span>One budget across layers, heads, and slots</span>
-        </div>
-        <div class="signal-item">
-          <strong>128&times;</strong>
-          <span>Useful behavior in a 128&times; stress test</span>
-        </div>
-        <div class="signal-item">
-          <strong>Zero</strong>
-          <span>Additional training or model passes</span>
-        </div>
-        <div class="signal-item">
-          <strong>GPU</strong>
-          <span>Compression and inference stay on device</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section overview-section" id="overview" aria-labelledby="overview-title">
-      <div class="section-inner">
-        <div class="section-heading heading-grid">
-          <div>
-            <p class="section-label">Core idea</p>
-            <h2 id="overview-title">One budget. Two ways to spend it.</h2>
-          </div>
-          <p class="section-lead">
-            Under a fixed physical cache budget, the next K/V entry can cover a region that is currently absent, or refine a region that is already represented. GraceKV makes those two choices directly comparable.
+    </header>
+    <main id="main-content">
+      <section aria-labelledby="hero-title" class="hero" id="top">
+        <div class="hero-inner">
+          <p class="hero-kicker">
+            <a href="https://arxiv.org/abs/2608.07001" rel="noreferrer" target="_blank">arXiv 2608.07001</a
+            ><span>August 2026</span>
           </p>
-        </div>
-
-        <div class="decision-grid">
-          <article class="decision-block coverage-decision">
-            <span class="decision-kicker">Buy coverage</span>
-            <h3>Add a new region</h3>
-            <p>One root prototype makes an entire context slot visible to a particular layer and KV head.</p>
-          </article>
-          <article class="decision-block resolution-decision">
-            <span class="decision-kicker">Buy resolution</span>
-            <h3>Refine what is already covered</h3>
-            <p>A Split replaces one coarse prototype with its preselected child set, spending extra entries only where detail is worth it.</p>
-          </article>
-          <div class="budget-equation" aria-label="One stored K V pair equals one physical budget unit">
-            <span>1 stored K/V pair</span>
-            <strong>=</strong>
-            <span>1 physical budget unit</span>
-          </div>
-        </div>
-
-        <div class="input-budget" role="img" aria-label="Input layout: prompt and question are retained outside the compression budget; the long context is compressed; a recent context window remains exact and counts toward the budget.">
-          <div class="input-segment prompt-segment">
-            <strong>Prompt</strong>
-            <span>Exact, outside budget</span>
-          </div>
-          <div class="input-segment context-segment">
-            <strong>Compressible long context</strong>
-            <span>Shared Add / Split auction</span>
-          </div>
-          <div class="input-segment recent-segment">
-            <strong>Recent window</strong>
-            <span>Exact, counts toward budget</span>
-          </div>
-          <div class="input-segment question-segment">
-            <strong>Question + suffix</strong>
-            <span>Exact, outside budget</span>
-          </div>
-        </div>
-        <p class="input-budget-note">
-          Compression happens after one standard prefill pass. GraceKV reuses the Q/K/V tensors, sampled hidden states, question-region outputs, and token surprisal already collected in that pass. There is no extra model forward, no additional training, and no mask pretending that removed entries still exist.
-        </p>
-
-        <div class="method-contract">
-          <div>
-            <strong>No preset local quota</strong>
-            <p>Layers, KV heads, and slots do not receive fixed slices of the budget before the input is understood.</p>
-          </div>
-          <div>
-            <strong>Input-conditioned allocation</strong>
-            <p>The same passage may deserve different coverage and resolution in different layer-head pairs.</p>
-          </div>
-          <div>
-            <strong>Global competition, greedy solution</strong>
-            <p>“Global” describes the scope of the auction. It does not claim exact combinatorial global optimality.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section walkthrough-section" id="walkthrough" aria-labelledby="walkthrough-title">
-      <div class="section-inner">
-        <div class="section-heading heading-grid">
-          <div>
-            <p class="section-label">A concrete case</p>
-            <h2 id="walkthrough-title">Follow one answer through 16.9K tokens.</h2>
-          </div>
-          <p class="section-lead">
-            The question asks for a member of the group that performed “Good Little Girls.” The answer is not in the first matching passage: the model must follow a two-hop evidence chain from the song to Blue Country, then to Aaron Benward.
+          <h1 id="hero-title">GraceKV</h1>
+          <p class="paper-title">
+            Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression
           </p>
-        </div>
+          <ul aria-label="Authors" class="author-list">
+            <li>
+              <a
+                href="https://arxiv.org/search/cs?searchtype=author&amp;query=Tian%2C+H"
+                rel="noreferrer"
+                target="_blank"
+                >Haolin Tian<sup>*</sup></a
+              >
+            </li>
+            <li>
+              <a href="../index.html">Yuzhe Liu<sup>*</sup></a>
+            </li>
+            <li>
+              <a
+                href="https://arxiv.org/search/cs?searchtype=author&amp;query=Wang%2C+T"
+                rel="noreferrer"
+                target="_blank"
+                >Tonghan Wang<sup>†</sup></a
+              >
+            </li>
+          </ul>
 
-        <div class="evidence-chain" aria-label="Question to answer evidence chain">
-          <div class="evidence-node question-node">
-            <span>Question</span>
-            <strong>Who performed “Good Little Girls”?</strong>
-          </div>
-          <div class="evidence-arrow" aria-hidden="true">01</div>
-          <div class="evidence-node bridge-node">
-            <span>Evidence hop 1</span>
-            <strong>“Good Little Girls” &rarr; Blue Country</strong>
-          </div>
-          <div class="evidence-arrow" aria-hidden="true">02</div>
-          <div class="evidence-node answer-node">
-            <span>Evidence hop 2</span>
-            <strong>Blue Country &rarr; Aaron Benward</strong>
-          </div>
-        </div>
-
-        <figure class="paper-figure allocation-figure">
-          <a href="assets/allocation-case.webp" target="_blank" rel="noreferrer" aria-label="Open the GraceKV allocation case figure at full resolution">
-            <img
-              src="assets/allocation-case.webp"
-              width="2000"
-              height="792"
-              alt="GraceKV allocation case showing exact evidence tokens, merged background prototypes, dropped regions, unequal allocation across layers and KV heads, and finer resolution at high-relevance positions."
-              loading="lazy"
-              decoding="async"
-            />
-          </a>
-          <figcaption>
-            At 64&times; compression, evidence spans at tokens 3185&ndash;3272 and 5995&ndash;6082 receive fine or exact representations, while an irrelevant span at 9000&ndash;9087, about 5.5K tokens from either evidence region, is merged or dropped. Allocation is also unequal across layer&ndash;KV-head pairs: 232 entries on average, ranging from 121 to 410. Figure 1 from the paper; open it for the full-resolution view.
-          </figcaption>
-        </figure>
-
-        <div class="representation-legend" aria-label="Representation legend">
-          <div><span class="legend-swatch exact-swatch"></span><strong>Exact</strong><p>Original token-level K/V for names, numbers, labels, or other sharp evidence.</p></div>
-          <div><span class="legend-swatch merged-swatch"></span><strong>Merged</strong><p>One prototype preserves a span coarsely when broad context matters more than every local detail.</p></div>
-          <div><span class="legend-swatch dropped-swatch"></span><strong>Dropped</strong><p>No physical cache entry is written for that slot in that particular layer-head pair.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section method-section" id="method" aria-labelledby="method-title">
-      <div class="section-inner">
-        <div class="section-heading heading-grid method-heading">
-          <div>
-            <p class="section-label">Method</p>
-            <h2 id="method-title">Structure flows down. Value flows up. Budget follows utility.</h2>
-          </div>
-          <p class="section-lead">
-            GraceKV first builds a common structural vocabulary for coverage and resolution. It then estimates what the current input needs and lets every feasible Add or Split compete in the same physical units.
-          </p>
-        </div>
-
-        <ol class="method-roadmap" aria-label="GraceKV method stages">
-          <li><span>01</span><strong>Partition</strong><small>Find coherent slots</small></li>
-          <li><span>02</span><strong>Represent</strong><small>Build prototype trees</small></li>
-          <li><span>03</span><strong>Value</strong><small>Trace direct and indirect evidence</small></li>
-          <li><span>04</span><strong>Allocate</strong><small>Rank Add and Split globally</small></li>
-          <li><span>05</span><strong>Pack</strong><small>Write a physical ragged cache</small></li>
-        </ol>
-
-        <section class="method-chapter segmentation-chapter" aria-labelledby="segmentation-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">01 &middot; Curvature-guided partition</p>
-            <h3 id="segmentation-title">Cut where the representation changes direction.</h3>
-            <p>
-              GraceKV views normalized hidden states as a trajectory along token positions. Smooth stretches can share a longer coarse representation. Stable turns across layers and window scales are better structural boundaries.
-            </p>
-            <p>
-              Token surprisal provides a smaller auxiliary signal, while a dynamic program also considers within-slot dispersion and reasonable slot lengths. Curvature decides <em>where a merge is structurally safe</em>; it does not decide which content is important to the current question.
-            </p>
-            <p class="method-maxim">Structure decides where to split. Relevance decides where to spend.</p>
-          </div>
-
-          <div class="slot-demo" role="img" aria-label="Illustration of token boundary scores: smooth regions form long slots and peaks create shorter slots around rapid representational changes.">
-            <div class="slot-token-row" aria-hidden="true">
-              <span>the</span><span>meeting</span><span>covered</span><span>routine</span><span>updates</span><span>then</span><span>ZX-41</span><span>expires</span><span>Friday</span><span>before</span><span>the</span><span>migration</span>
-            </div>
-            <div class="boundary-bars" aria-hidden="true">
-              <i style="--score: 22%"></i><i style="--score: 30%"></i><i style="--score: 25%"></i><i style="--score: 34%"></i><i style="--score: 28%"></i><i class="boundary-peak" style="--score: 86%"></i><i style="--score: 38%"></i><i class="boundary-peak" style="--score: 96%"></i><i style="--score: 56%"></i><i class="boundary-peak" style="--score: 78%"></i><i style="--score: 26%"></i><i style="--score: 20%"></i>
-            </div>
-            <div class="slot-partition" aria-hidden="true">
-              <span class="slot-a">Slot A &middot; smooth</span>
-              <span class="slot-b">Slot B &middot; dense turns</span>
-              <span class="slot-c">Slot C &middot; smooth</span>
-            </div>
-            <p>Default target: about 64 tokens per slot, adaptively constrained between 16 and 128.</p>
-          </div>
-        </section>
-
-        <section class="method-chapter tree-chapter" aria-labelledby="tree-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">02 &middot; Progressively refinable representation</p>
-            <h3 id="tree-title">One tree contains dropping, merging, and exact retention.</h3>
-            <p>
-              The slot boundaries are shared, but every <code>(layer, KV head, slot)</code> tuple receives its own prototype tree. A frontier is a non-overlapping set of nodes that states exactly how this atomic unit is stored.
-            </p>
-            <ul class="frontier-meaning">
-              <li><strong>0 entries:</strong> empty frontier, so the slot is physically absent.</li>
-              <li><strong>1 entry:</strong> the root coarsely covers all eight tokens.</li>
-              <li><strong>3 entries:</strong> selected subregions receive more local detail.</li>
-              <li><strong>8 entries:</strong> every leaf stores its original token K/V.</li>
-            </ul>
-          </div>
-
-          <div class="frontier-tool" data-frontier-demo data-level="1">
-            <div class="frontier-tool-header">
-              <div>
-                <span>Frontier explorer</span>
-                <strong data-frontier-title>Coverage: one coarse prototype</strong>
-              </div>
-              <output data-frontier-count aria-live="polite">1 entry</output>
-            </div>
-            <div class="frontier-controls" role="radiogroup" aria-label="Choose the number of entries used to represent the slot">
-              <button type="button" role="radio" data-frontier-level="0" aria-checked="false" aria-label="0 entries" tabindex="-1">0</button>
-              <button type="button" role="radio" data-frontier-level="1" aria-checked="true" aria-label="1 entry" tabindex="0">1</button>
-              <button type="button" role="radio" data-frontier-level="3" aria-checked="false" aria-label="3 entries" tabindex="-1">3</button>
-              <button type="button" role="radio" data-frontier-level="8" aria-checked="false" aria-label="8 entries" tabindex="-1">8</button>
-            </div>
-            <div class="tree-canvas" aria-hidden="true">
-              <div class="tree-level tree-root-level"><span class="tree-node node-root">1&ndash;8</span></div>
-              <div class="tree-level tree-pair-level"><span class="tree-node node-14">1&ndash;4</span><span class="tree-node node-58">5&ndash;8</span></div>
-              <div class="tree-level tree-quad-level"><span class="tree-node node-12">1&ndash;2</span><span class="tree-node node-34">3&ndash;4</span><span class="tree-node node-56">5&ndash;6</span><span class="tree-node node-78">7&ndash;8</span></div>
-              <div class="tree-level tree-leaf-level"><span class="tree-node leaf">1</span><span class="tree-node leaf">2</span><span class="tree-node leaf">3</span><span class="tree-node leaf">4</span><span class="tree-node leaf">5</span><span class="tree-node leaf">6</span><span class="tree-node leaf">7</span><span class="tree-node leaf">8</span></div>
-            </div>
-            <p data-frontier-description>One stored prototype keeps the whole slot addressable, but local token detail is merged.</p>
-          </div>
-        </section>
-
-        <section class="method-chapter prototype-chapter" aria-labelledby="prototype-title">
-          <div class="chapter-copy chapter-copy-wide">
-            <p class="chapter-index">Inside one cache entry</p>
-            <h3 id="prototype-title">A prototype must preserve attention behavior, not merely average vectors.</h3>
-            <p>
-              A coarse node represents a contiguous interval with one packed entry. GraceKV makes the packed representation consistent with the decoder that will actually consume it.
-            </p>
-          </div>
-          <div class="prototype-anatomy">
-            <div>
-              <span class="anatomy-label">Key</span>
-              <h4>Unrotate, average, rerotate</h4>
-              <p>Post-RoPE keys live in different rotated coordinates. GraceKV inverse-rotates them, averages in one shared frame, then applies RoPE at a representative position.</p>
-            </div>
-            <div>
-              <span class="anatomy-label">Value</span>
-              <h4>Let relevant tokens speak louder</h4>
-              <p>Values are weighted by task relevance, with a 10% uniform base so lower-value background information never loses all influence.</p>
-            </div>
-            <div>
-              <span class="anatomy-label">Multiplicity</span>
-              <h4>Discount incoherent merges</h4>
-              <p>Key coherence determines how many original tokens the prototype should effectively count for, preventing an averaged “ghost key” from receiving exaggerated attention mass.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="method-chapter value-chapter" aria-labelledby="value-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">03 &middot; Bottom-up value flow</p>
-            <h3 id="value-title">Ask what the current question needs.</h3>
-            <p>
-              Direct attention from question and sequence-tail probes identifies explicit evidence. Two rounds of token-to-token propagation then recover indirect dependencies, such as a bridge entity that the question does not attend to strongly on its own.
-            </p>
-            <p>
-              Token values sum upward through the prototype tree. A layer-KV-head sensitivity multiplier captures how strongly that component affects the model output. Curvature and surprisal are not multiplied into relevance: they shape the tree, while attention evidence values its nodes.
-            </p>
-          </div>
-
-          <div class="value-flow" role="img" aria-label="Value flow from a question to direct evidence, through indirect supporting evidence, then upward from token leaves into prototype nodes.">
-            <div class="value-flow-chain">
-              <span class="flow-question">Question probes</span>
-              <b aria-hidden="true">+</b>
-              <span class="flow-direct">Direct attention</span>
-              <b aria-hidden="true">+</b>
-              <span class="flow-hop">Two-hop evidence</span>
-            </div>
-            <div class="value-equation">
-              <span>input-conditioned relevance</span>
-              <b>&times;</b>
-              <span>representation fidelity gain</span>
-              <b>&times;</b>
-              <span>head sensitivity</span>
-            </div>
-            <div class="value-tree">
-              <span class="value-parent">node value</span>
-              <span class="value-child">token</span><span class="value-child">token</span><span class="value-child">token</span><span class="value-child">token</span>
-            </div>
-            <p>Children conserve their value when aggregated into a parent, so the same signal can price both coverage at the root and refinement deeper in the tree.</p>
-          </div>
-        </section>
-
-        <section class="method-chapter floor-chapter" aria-labelledby="floor-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">Exact-information safeguard</p>
-            <h3 id="floor-title">The singleton floor protects facts that greedy steps may undervalue.</h3>
-            <p>
-              Names, numbers, labels, and few-shot output formats can have a non-smooth payoff: the exact leaf is very useful, while the intermediate splits needed to reach it may look less attractive one step at a time.
-            </p>
-            <p>
-              GraceKV therefore isolates a small, budget-capped set of high-value <code>(layer, KV head, token)</code> leaves before the main auction. The protection is neither free nor duplicated outside the tree.
-            </p>
-          </div>
-          <div class="floor-path" aria-label="A singleton floor path from a slot root through an internal span to an exact Aaron Benward token">
-            <div><span>Root Add</span><strong>evidence slot</strong></div>
-            <i aria-hidden="true"></i>
-            <div><span>Split / Extract</span><strong>name-bearing span</strong></div>
-            <i aria-hidden="true"></i>
-            <div class="floor-exact"><span>Exact leaf</span><strong>Aaron Benward</strong></div>
-            <p>The complete path cost is charged to the same hard physical budget. Shared ancestors are paid only once.</p>
-          </div>
-        </section>
-
-        <section class="method-chapter auction-chapter" aria-labelledby="auction-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">04 &middot; Top-down budget flow</p>
-            <h3 id="auction-title">Put every feasible Add and Split in one queue.</h3>
-            <p>
-              Add compares complete dropping with one-root coverage. Split compares a parent prototype with its finer child set. Both are scored per newly created cache entry, so an operation in an early layer can compete directly with a different head, slot, or resolution elsewhere.
-            </p>
-            <div class="utility-formula" aria-label="Utility per entry equals relevance times fidelity gain times head sensitivity divided by new physical entries">
-              <span>utility per entry</span>
-              <strong>=</strong>
-              <span>relevance &times; fidelity gain &times; head sensitivity</span>
-              <strong>&divide;</strong>
-              <span>new physical entries</span>
-            </div>
-          </div>
-
-          <div class="auction-board">
-            <div class="auction-heading">
-              <div>
-                <span>Illustrative six-entry auction</span>
-                <strong>Highest affordable marginal utility wins next</strong>
-              </div>
-              <div class="budget-meter" aria-label="Six of six illustrative budget entries allocated"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-            <ol class="auction-queue">
-              <li><span>1</span><div><strong>Floor path &middot; exact token</strong><small>Layer 18 &middot; Head 2 &middot; Slot B &middot; cost 3</small></div><i style="--utility: 100%"></i></li>
-              <li><span>2</span><div><strong>Split &middot; expiry phrase</strong><small>Layer 18 &middot; Head 2 &middot; Slot B &middot; cost 1</small></div><i style="--utility: 78%"></i></li>
-              <li><span>3</span><div><strong>Add &middot; troubleshooting notes</strong><small>Layer 9 &middot; Head 0 &middot; Slot C &middot; cost 1</small></div><i style="--utility: 57%"></i></li>
-              <li><span>4</span><div><strong>Add &middot; meeting background</strong><small>Layer 4 &middot; Head 1 &middot; Slot A &middot; cost 1</small></div><i style="--utility: 39%"></i></li>
-            </ol>
-            <div class="toy-cache" aria-label="Illustrative final six-entry cache: one coarse entry for slot A, four mixed-resolution entries for slot B, and one coarse entry for slot C">
-              <span class="toy-coarse">A coarse</span>
-              <span class="toy-merged">B context</span>
-              <span class="toy-exact">ZX-41</span>
-              <span class="toy-exact">Friday</span>
-              <span class="toy-merged">B detail</span>
-              <span class="toy-coarse">C coarse</span>
-            </div>
-            <p>Toy values are illustrative. The real queue spans every layer, KV head, slot, and currently exposed tree operation.</p>
-          </div>
-        </section>
-
-        <section class="method-chapter pack-chapter" aria-labelledby="pack-title">
-          <div class="chapter-copy">
-            <p class="chapter-index">05 &middot; Physical cache packing</p>
-            <h3 id="pack-title">Write only the frontier nodes that won.</h3>
-            <p>
-              Each layer-head pair receives an independently sized ragged cache. An unselected root produces no entry; an internal node stores a packed prototype; a singleton stores the original K/V. Newly generated tokens are appended with multiplicity one.
-            </p>
-            <p>
-              When the budget returns to FullKV scale, every tree can expand to token leaves and recover the original contextual entries exactly.
-            </p>
-          </div>
-          <div class="ragged-cache" role="img" aria-label="Ragged cache rows of unequal length for different layer and KV head pairs, mixing coarse prototypes, refined spans, and exact singleton entries.">
-            <div><b>L4 H0</b><span class="cache-coarse">16</span><span class="cache-coarse">16</span><span class="cache-refined">4</span><span class="cache-exact">1</span></div>
-            <div><b>L9 H1</b><span class="cache-coarse">32</span><span class="cache-refined">8</span><span class="cache-refined">4</span><span class="cache-exact">1</span><span class="cache-exact">1</span><span class="cache-refined">4</span></div>
-            <div><b>L18 H2</b><span class="cache-refined">8</span><span class="cache-exact">1</span><span class="cache-exact">1</span><span class="cache-exact">1</span><span class="cache-refined">2</span><span class="cache-refined">4</span><span class="cache-coarse">16</span></div>
-            <div><b>L23 H3</b><span class="cache-coarse">32</span><span class="cache-coarse">16</span><span class="cache-refined">4</span></div>
-            <p><span class="cache-coarse"></span>coarse prototype <span class="cache-refined"></span>refined prototype <span class="cache-exact"></span>exact token</p>
-          </div>
-        </section>
-
-        <details class="technical-details">
-          <summary>Technical details and default settings</summary>
-          <div>
-            <p><strong>Slot construction.</strong> Multi-layer, multi-scale curvature is stabilized across sampled depths and windows; surprisal is a smaller auxiliary boundary signal. Default slot length is 16&ndash;128 tokens with a target of 64.</p>
-            <p><strong>Value flow.</strong> Question and sequence-tail probes seed direct relevance; two graph hops with default weight 0.3 recover indirect evidence. Parent values equal the sum of child values.</p>
-            <p><strong>Prototype fidelity.</strong> Probe-based distortion weighs attention-partition error and value-aggregate error at 0.25:0.75. Tree construction considers high-curvature split candidates plus the midpoint, and may isolate a salient token with a three-way child set.</p>
-            <p><strong>Singleton floor.</strong> Its default cap is 0.6 of the allocatable base budget, but this is a hard maximum rather than a guaranteed 60% spend. Every realized singleton pays its complete tree path cost.</p>
-          </div>
-        </details>
-
-        <figure class="paper-figure method-figure technical-overview-figure">
-          <a href="assets/method-overview.webp" target="_blank" rel="noreferrer" aria-label="Open the complete GraceKV method overview at full resolution">
-            <img
-              src="assets/method-overview.webp"
-              width="2000"
-              height="864"
-              alt="Complete GraceKV method overview with curvature-guided prototype trees, global budget flow, and a value flow combining attention, multi-hop relevance, distortion, and head sensitivity."
-              loading="lazy"
-              decoding="async"
-            />
-          </a>
-          <figcaption>
-            Complete technical overview. The web diagrams above unpack the same pipeline step by step; open Figure 2 for the full-resolution paper view.
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="section results-section" id="results" aria-labelledby="results-title">
-      <div class="section-inner">
-        <div class="section-heading heading-grid">
-          <div>
-            <p class="section-label">Effects and practical meaning</p>
-            <h2 id="results-title">A flexible cache stays useful as the budget tightens.</h2>
-          </div>
-          <p class="section-lead">
-            The central result is not one isolated benchmark win. GraceKV remains competitive across tasks that demand opposite behaviors: broad coverage for summarization and aggregation, but sharp local addressability for question answering and retrieval.
-          </p>
-        </div>
-
-        <div class="result-stats">
-          <article class="result-stat">
-            <strong>20 / 24</strong>
-            <span>LongBench settings ranked first; GraceKV ranks second in the other four</span>
-          </article>
-          <article class="result-stat">
-            <strong>24 / 32</strong>
-            <span>LongBench + RULER task-budget settings ranked first on Qwen2.5-7B</span>
-          </article>
-          <article class="result-stat">
-            <strong>128&times;</strong>
-            <span>Highest evaluated LongBench compression ratio, used as a stress test rather than a lossless claim</span>
-          </article>
-        </div>
-
-        <div class="task-needs">
-          <div>
-            <span>Summarization</span>
-            <strong>Keep the whole document in view</strong>
-            <p>Broad, lower-resolution coverage prevents entire topics or sections from disappearing.</p>
-          </div>
-          <div>
-            <span>QA and retrieval</span>
-            <strong>Resolve a few locations precisely</strong>
-            <p>Names, values, and evidence hops need exact or finely split entries amid long distractor context.</p>
-          </div>
-          <div>
-            <span>Few-shot generation</span>
-            <strong>Preserve patterns and exact formats</strong>
-            <p>Demonstration structure benefits from coverage, while labels and answer formats benefit from singletons.</p>
-          </div>
-        </div>
-
-        <div class="table-wrap" role="region" aria-labelledby="benchmark-table-title" tabindex="0">
-          <div class="table-heading">
-            <h3 id="benchmark-table-title">LongBench across all reported compression ratios</h3>
-            <p>Qwen2.5-7B-Instruct. F1 for QA; Rouge-L for summarization and few-shot, all &times;100.</p>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Task</th>
-                <th scope="col">FullKV</th>
-                <th scope="col">4&times;</th>
-                <th scope="col">8&times;</th>
-                <th scope="col">16&times;</th>
-                <th scope="col">32&times;</th>
-                <th scope="col">64&times;</th>
-                <th scope="col">128&times;</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Single-document QA</th>
-                <td>43.95</td><td><strong>42.97</strong></td><td><strong>41.58</strong></td><td><strong>38.45</strong></td><td><strong>35.57</strong></td><td><strong>31.49</strong></td><td><strong>25.81</strong></td>
-              </tr>
-              <tr>
-                <th scope="row">Multi-document QA</th>
-                <td>29.86</td><td><strong>30.18</strong></td><td><strong>29.90</strong></td><td><strong>28.78</strong></td><td><strong>28.18</strong></td><td><strong>27.09</strong></td><td><strong>25.19</strong></td>
-              </tr>
-              <tr>
-                <th scope="row">Summarization</th>
-                <td>15.97</td><td><strong>15.03</strong></td><td><strong>14.51</strong></td><td><strong>14.04</strong></td><td><strong>13.48</strong></td><td><strong>12.58</strong></td><td><strong>11.88</strong></td>
-              </tr>
-              <tr>
-                <th scope="row">Few-shot</th>
-                <td>36.23</td><td><strong>35.82</strong></td><td><strong>34.77</strong></td><td><strong>33.92</strong></td><td><strong>33.80</strong></td><td><strong>33.18</strong></td><td><strong>32.83</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="quality-reading">
-          <div class="quality-copy">
-            <p class="section-label">How to read the quality curve</p>
-            <h3>Compression is a range of operating points, not one yes-or-no result.</h3>
-            <p>
-              At 4&times;, every LongBench category retains at least 94% of its FullKV row score. At 16&times;, the four categories retain roughly 87&ndash;96%. The 128&times; setting is a deliberate stress test: useful behavior remains, but the loss becomes strongly task-dependent.
-            </p>
-            <div class="quality-regimes" aria-label="Interpretation of three evaluated compression regimes">
-              <div><span>4&times;</span><strong>Near-FullKV regime</strong><small>&ge;94% retained in every row</small></div>
-              <div><span>16&times;</span><strong>Practical high-compression regime</strong><small>87&ndash;96% retained across rows</small></div>
-              <div><span>128&times;</span><strong>Extreme-budget regime</strong><small>Quality depends on what the task must preserve</small></div>
-            </div>
-          </div>
-
-          <figure class="retention-figure" aria-labelledby="retention-title">
-            <figcaption id="retention-title">Share of each FullKV row score retained at 128&times;</figcaption>
-            <div class="retention-row">
-              <span>Few-shot</span>
-              <i><b style="--retention: 90.6%"></b></i>
-              <strong>90.6%</strong>
-            </div>
-            <div class="retention-row">
-              <span>Multi-doc QA</span>
-              <i><b style="--retention: 84.4%"></b></i>
-              <strong>84.4%</strong>
-            </div>
-            <div class="retention-row">
-              <span>Summarization</span>
-              <i><b style="--retention: 74.4%"></b></i>
-              <strong>74.4%</strong>
-            </div>
-            <div class="retention-row">
-              <span>Single-doc QA</span>
-              <i><b style="--retention: 58.7%"></b></i>
-              <strong>58.7%</strong>
-            </div>
-            <p>Descriptive ratios computed within each published table row; they are not a universal quality guarantee.</p>
-          </figure>
-        </div>
-
-        <div class="ruler-result" aria-label="GraceKV RULER retrieval results: 87.25 at 4x compression with a nominal 4096-entry budget, 86.75 at 8x with 2048, 86.25 at 16x with 1024, and 76.50 at 32x with 512">
-          <div>
-            <p class="section-label">Precise retrieval under a shrinking budget</p>
-            <h3>GraceKV remains above 76 at the tightest evaluated 32&times; budget.</h3>
-            <p>RULER set recall checks whether every distant target is recovered, making it a strict test of local addressability rather than approximate semantic similarity. In this Qwen2.5-7B-Instruct Retrieval setting, moving from 4&times; to 16&times; costs 1.00 point, while moving from 16&times; to 32&times; costs 9.75 points.</p>
-          </div>
-          <div class="ruler-track">
-            <span><strong>87.25</strong><small>4&times; · nominal 4K</small></span>
-            <i aria-hidden="true"></i>
-            <span><strong>86.75</strong><small>8&times; · nominal 2K</small></span>
-            <i aria-hidden="true"></i>
-            <span><strong>86.25</strong><small>16&times; · nominal 1K</small></span>
-            <i aria-hidden="true"></i>
-            <span><strong>76.50</strong><small>32&times; · nominal 512</small></span>
-          </div>
-        </div>
-
-        <div class="efficiency-grid">
-          <figure class="efficiency-figure">
-            <img
-              src="assets/efficiency.webp"
-              width="960"
-              height="1314"
-              alt="Plots of KV cache memory and per-token decode latency against context length for FullKV and GraceKV at 4x, 8x, and 16x compression."
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Physical KV cache memory and per-token decode latency as context grows. Figure 3 from the paper.</figcaption>
-          </figure>
-
-          <div class="efficiency-copy">
-            <p class="section-label">Efficiency at 30K context</p>
-            <h3>Memory headroom is the immediate deployment benefit.</h3>
-            <dl class="efficiency-metrics">
-              <div><dt>FullKV</dt><dd>1.77 GB</dd></div>
-              <div><dt>GraceKV 4&times;</dt><dd>463 MB</dd></div>
-              <div><dt>GraceKV 8&times;</dt><dd>246 MB</dd></div>
-              <div><dt>GraceKV 16&times;</dt><dd>137 MB</dd></div>
-            </dl>
-            <p class="efficiency-meaning">
-              That is roughly 74%, 86%, and 92% less KV-cache memory at 4&times;, 8&times;, and 16&times;. In practice, this headroom can make longer contexts or larger batches feasible, depending on the model weights, activations, serving stack, and available GPU memory.
-            </p>
-
-            <div class="capacity-translation" aria-label="Approximate number of 30K KV cache footprints within the 1.77 GB FullKV cache memory envelope">
-              <p>Within the same <strong>1.77 GB KV-only envelope</strong></p>
-              <div><span>FullKV</span><i><b style="--capacity: 7.7%"></b></i><strong>1.0 cache</strong></div>
-              <div><span>GraceKV 4&times;</span><i><b style="--capacity: 29.5%"></b></i><strong>&asymp;3.8 caches</strong></div>
-              <div><span>GraceKV 8&times;</span><i><b style="--capacity: 55.8%"></b></i><strong>&asymp;7.2 caches</strong></div>
-              <div><span>GraceKV 16&times;</span><i><b style="--capacity: 100%"></b></i><strong>&asymp;12.9 caches</strong></div>
-              <small>This is cache-footprint arithmetic, not an end-to-end concurrency claim; weights, activations, fragmentation, and the serving stack also consume memory.</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="practical-impact">
-          <div>
-            <span>Steady-state decoding</span>
-            <strong>Fewer entries reduce cache traffic, but not every latency</strong>
-            <p>Under the unified fixed-cache greedy decoder, GraceKV and FullKV are typically in the same 23&ndash;25 ms/token range. The measured difference changes sign across datasets, so memory reduction is the robust conclusion; speedup remains kernel- and workload-dependent.</p>
-          </div>
-          <div>
-            <span>One-time construction</span>
-            <strong>Flexibility has an upfront cost</strong>
-            <p>The default path used for the main quality results takes 3.00&ndash;21.53 seconds across the five detailed workloads below. This is paid once after prefill, making tree construction the main systems optimization target.</p>
-          </div>
-          <div>
-            <span>Where it matters most</span>
-            <strong>Long or reusable contexts</strong>
-            <p>The tradeoff is most attractive when memory is the binding constraint, the context will support a long continuation or repeated turns, or severe compression would otherwise erase critical evidence.</p>
-          </div>
-        </div>
-
-        <div class="measured-systems">
-          <div class="measured-systems-heading">
-            <div>
-              <p class="section-label">Measured system tradeoff at 8&times;</p>
-              <h3>Large cache savings come with a visible one-time build cost.</h3>
-            </div>
-            <p>
-              Qwen2.5-7B-Instruct; one compression after prefill, then a fixed RaggedCache and the same greedy decoder. LongBench rows average about 200 examples and RULER rows 100. The table reports the default path that produced the main quality results.
-            </p>
-          </div>
-
-          <div class="system-table-wrap" role="region" aria-labelledby="system-table-title" aria-describedby="system-table-note" tabindex="0">
-            <h4 class="sr-only" id="system-table-title">Measured physical cache, decoding latency, and one-time construction latency at eight times compression</h4>
-            <table class="system-table">
-              <thead>
-                <tr>
-                  <th scope="col">Workload</th>
-                  <th scope="col">FullKV cache</th>
-                  <th scope="col">GraceKV cache</th>
-                  <th scope="col">Cache left</th>
-                  <th scope="col">Decode, Full &rarr; Grace</th>
-                  <th scope="col">Build once</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">Qasper</th><td>294.9 MiB</td><td>51.7 MiB</td><td><strong>17.5%</strong></td><td>23.15 &rarr; 24.02 ms/token</td><td>5.51 s</td></tr>
-                <tr><th scope="row">MultiNews</th><td>181.3 MiB</td><td>53.9 MiB</td><td><strong>29.7%</strong></td><td>23.23 &rarr; 23.33 ms/token</td><td>3.00 s</td></tr>
-                <tr><th scope="row">SAMSum</th><td>523.2 MiB</td><td>93.7 MiB</td><td><strong>17.9%</strong></td><td>24.43 &rarr; 23.95 ms/token</td><td>13.03 s</td></tr>
-                <tr><th scope="row">RULER-FWE</th><td>877.0 MiB</td><td>130.3 MiB</td><td><strong>14.9%</strong></td><td>25.63 &rarr; 24.06 ms/token</td><td>20.41 s</td></tr>
-                <tr><th scope="row">RULER-MQNIAH</th><td>887.4 MiB</td><td>131.4 MiB</td><td><strong>14.8%</strong></td><td>25.17 &rarr; 23.28 ms/token</td><td>21.53 s</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="system-table-note" id="system-table-note">
-            “Cache left” is GraceKV cache divided by FullKV cache. These latency numbers describe this unified one-shot protocol; they are not end-to-end service measurements and should not be extrapolated to native step-wise eviction implementations.
-          </p>
-        </div>
-
-        <div class="deployment-guide">
-          <div class="deployment-heading">
-            <p class="section-label">What this can change in practice</p>
-            <h3>GraceKV can create headroom under a fixed memory ceiling.</h3>
-            <p>Saved KV-cache bytes may support longer serviceable contexts or larger batches. These are deployment implications, not end-to-end serving measurements; realized gains also depend on model weights, activations, memory fragmentation, and the scheduler.</p>
-          </div>
-          <div class="deployment-scenarios">
-            <article>
-              <span>Document assistants</span>
-              <strong>Keep more source material resident</strong>
-              <p>A smaller cache can make it feasible to keep more of a long report, contract, or paper collection resident without forcing every section to receive the same resolution. Repeated generations from the same complete prefill state can amortize construction.</p>
-            </article>
-            <article>
-              <span>Agents and coding systems</span>
-              <strong>Preserve exact identifiers inside long histories</strong>
-              <p>Repository context, tool traces, entity names, numbers, and output formats mix broad background with a few exact facts, matching the method's coverage-versus-resolution design.</p>
-            </article>
-            <article>
-              <span>Multi-user serving</span>
-              <strong>Create possible batch or concurrency headroom</strong>
-              <p>When KV memory limits admission, a smaller physical cache may let a serving system keep more sessions on device or reduce pressure to evict and offload caches. This behavior was not measured end to end in the paper.</p>
-            </article>
-            <article class="deployment-caution">
-              <span>Where the tradeoff is weaker</span>
-              <strong>Short, one-shot, or compute-bound requests</strong>
-              <p>If generation is brief, the context is small, or attention is not memory-bandwidth limited, the seconds-level construction cost can outweigh the steady-state saving. The paper therefore presents memory capacity as the primary near-term systems benefit.</p>
-            </article>
-          </div>
-        </div>
-
-        <div class="ablation-lessons">
-          <div class="ablation-heading">
-            <p class="section-label">What the ablations say</p>
-            <h3>The gains come from coordinating the whole pipeline.</h3>
-            <p>Change in Qwen2.5-7B single-document QA versus the full method. Larger drops identify the parts doing the most work.</p>
-          </div>
-          <dl>
-            <div><dt>Without multi-resolution trees <span>&minus;2.53 / &minus;2.37</span></dt><dd>The cache loses the ability to move continuously from dropping to coarse coverage to exact token retention.</dd></div>
-            <div><dt>Without global allocation <span>&minus;2.25 / &minus;1.98</span></dt><dd>Fixed layer-head limits trap unused budget and prevent it from flowing to higher-utility operations elsewhere.</dd></div>
-            <div><dt>Without the singleton floor <span>&minus;1.14 / &minus;1.45</span></dt><dd>Greedy marginal steps can blur entities, numbers, labels, and other facts whose exact benefit appears only after a complete refinement path.</dd></div>
-            <div><dt>Without curvature-guided structure <span>&minus;0.43 / &minus;0.93</span></dt><dd>Uniform chunks are more likely to merge across representational turns or spend roots on unnecessarily short smooth regions.</dd></div>
-            <div><dt>Without multi-hop relevance <span>&minus;0.57 / &minus;0.37</span></dt><dd>Indirect evidence can receive too little value when the question attends mainly to the first hop in a reasoning chain.</dd></div>
-          </dl>
-          <p class="ablation-note">Each pair reports the score drop at 8&times; / 64&times;; the complete method scores 41.58 / 31.49.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section citation-section" id="citation" aria-labelledby="citation-title">
-      <div class="section-inner citation-grid">
-        <div>
-          <p class="section-label">Citation</p>
-          <h2 id="citation-title">Every cache entry earns its place.</h2>
-          <p class="citation-copy">
-            Tian, Haolin; Liu, Yuzhe; and Wang, Tonghan. 2026. Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression. arXiv:2608.07001.
-          </p>
-          <div class="citation-links">
-            <a href="https://doi.org/10.48550/arXiv.2608.07001" target="_blank" rel="noreferrer">
-              DOI
+          <p class="affiliation">Tsinghua University, Beijing, China</p>
+          <p class="author-note">* Equal contribution   † Corresponding author</p>
+          <div aria-label="Paper resources" class="hero-actions">
+            <a class="action action-primary" href="https://arxiv.org/pdf/2608.07001" rel="noreferrer" target="_blank">
+              <svg aria-hidden="true"><use href="#icon-file-text"></use></svg>
+              <span>Read paper</span>
+            </a>
+            <a
+              class="action action-secondary"
+              href="https://arxiv.org/html/2608.07001v1"
+              rel="noreferrer"
+              target="_blank"
+            >
+              <span>arXiv HTML</span>
               <svg aria-hidden="true"><use href="#icon-external"></use></svg>
             </a>
+            <button class="action action-secondary" data-copy-citation="" type="button">
+              <svg aria-hidden="true"><use href="#icon-copy"></use></svg>
+              <span aria-live="polite" data-copy-label="">Copy BibTeX</span>
+            </button>
           </div>
         </div>
 
-        <div class="bibtex-block">
-          <div class="bibtex-header">
-            <span>BibTeX</span>
-            <button type="button" data-copy-citation aria-label="Copy BibTeX" title="Copy BibTeX">
-              <svg aria-hidden="true"><use href="#icon-copy"></use></svg>
-              <span data-copy-label>Copy</span>
-            </button>
+        <figure class="allocation">
+          <svg
+            aria-hidden="true"
+            class="planes"
+            fill="none"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-width="1.1"
+            viewbox="0 0 392 350"
+          >
+            <path class="guides" d="M14 80v168M378 116v168M286 160v168M106 36v168" stroke-dasharray="3 5"></path>
+            <g transform="translate(14 248)">
+              <path class="plane" d="M0 0 92 -44 364 36 272 80Z"></path>
+              <path class="cell" d="M0 0l34 10 46 -22 -34 -10Z" data-rank="42"></path>
+              <path class="cell" d="M34 10l34 10 46 -22 -34 -10Z" data-rank="40"></path>
+              <path class="cell" d="M68 20l34 10 46 -22 -34 -10Z" data-rank="26"></path>
+              <path class="cell" d="M102 30l34 10 46 -22 -34 -10Z" data-rank="20"></path>
+              <path class="cell" d="M136 40l34 10 46 -22 -34 -10Z" data-rank="47"></path>
+              <path class="cell filled" d="M170 50l34 10 46 -22 -34 -10Z" data-rank="13"></path>
+              <path class="cell" d="M204 60l34 10 46 -22 -34 -10Z" data-rank="32"></path>
+              <path class="cell filled hot" d="M238 70l34 10 46 -22 -34 -10Z" data-rank="7"></path>
+              <path class="cell" d="M46 -22l34 10 46 -22 -34 -10Z" data-rank="37"></path>
+              <path class="cell filled" d="M80 -12l34 10 46 -22 -34 -10Z" data-rank="15"></path>
+              <path class="cell" d="M114 -2l34 10 46 -22 -34 -10Z" data-rank="43"></path>
+              <path class="cell" d="M148 8l34 10 46 -22 -34 -10Z" data-rank="28"></path>
+              <path class="cell" d="M182 18l34 10 46 -22 -34 -10Z" data-rank="30"></path>
+              <path class="cell" d="M216 28l34 10 46 -22 -34 -10Z" data-rank="36"></path>
+              <path class="cell" d="M250 38l34 10 46 -22 -34 -10Z" data-rank="34"></path>
+              <path class="cell" d="M284 48l34 10 46 -22 -34 -10Z" data-rank="44"></path>
+            </g>
+            <g transform="translate(14 164)">
+              <path class="plane" d="M0 0 92 -44 364 36 272 80Z"></path>
+              <path class="cell" d="M0 0l34 10 46 -22 -34 -10Z" data-rank="29"></path>
+              <path class="cell filled" d="M34 10l34 10 46 -22 -34 -10Z" data-rank="5"></path>
+              <path class="cell" d="M68 20l34 10 46 -22 -34 -10Z" data-rank="48"></path>
+              <path class="cell hot" d="M102 30l34 10 46 -22 -34 -10Z" data-rank="21"></path>
+              <path class="cell filled" d="M136 40l34 10 46 -22 -34 -10Z" data-rank="2"></path>
+              <path class="cell filled" d="M170 50l34 10 46 -22 -34 -10Z" data-rank="9"></path>
+              <path class="cell hot" d="M204 60l34 10 46 -22 -34 -10Z" data-rank="35"></path>
+              <path class="cell filled" d="M238 70l34 10 46 -22 -34 -10Z" data-rank="17"></path>
+              <path class="cell filled hot" d="M46 -22l34 10 46 -22 -34 -10Z" data-rank="3"></path>
+              <path class="cell hot" d="M80 -12l34 10 46 -22 -34 -10Z" data-rank="46"></path>
+              <path class="cell filled" d="M114 -2l34 10 46 -22 -34 -10Z" data-rank="18"></path>
+              <path class="cell hot" d="M148 8l34 10 46 -22 -34 -10Z" data-rank="27"></path>
+              <path class="cell filled" d="M182 18l34 10 46 -22 -34 -10Z" data-rank="8"></path>
+              <path class="cell hot" d="M216 28l34 10 46 -22 -34 -10Z" data-rank="39"></path>
+              <path class="cell" d="M250 38l34 10 46 -22 -34 -10Z" data-rank="33"></path>
+              <path class="cell" d="M284 48l34 10 46 -22 -34 -10Z" data-rank="23"></path>
+            </g>
+            <g transform="translate(14 80)">
+              <path class="plane" d="M0 0 92 -44 364 36 272 80Z"></path>
+              <path class="cell filled hot" d="M0 0l34 10 46 -22 -34 -10Z" data-rank="12"></path>
+              <path class="cell filled" d="M34 10l34 10 46 -22 -34 -10Z" data-rank="1"></path>
+              <path class="cell" d="M68 20l34 10 46 -22 -34 -10Z" data-rank="25"></path>
+              <path class="cell filled" d="M102 30l34 10 46 -22 -34 -10Z" data-rank="16"></path>
+              <path class="cell filled hot" d="M136 40l34 10 46 -22 -34 -10Z" data-rank="10"></path>
+              <path class="cell" d="M170 50l34 10 46 -22 -34 -10Z" data-rank="45"></path>
+              <path class="cell" d="M204 60l34 10 46 -22 -34 -10Z" data-rank="19"></path>
+              <path class="cell filled" d="M238 70l34 10 46 -22 -34 -10Z" data-rank="4"></path>
+              <path class="cell" d="M46 -22l34 10 46 -22 -34 -10Z" data-rank="22"></path>
+              <path class="cell filled" d="M80 -12l34 10 46 -22 -34 -10Z" data-rank="6"></path>
+              <path class="cell" d="M114 -2l34 10 46 -22 -34 -10Z" data-rank="31"></path>
+              <path class="cell filled" d="M148 8l34 10 46 -22 -34 -10Z" data-rank="14"></path>
+              <path class="cell" d="M182 18l34 10 46 -22 -34 -10Z" data-rank="38"></path>
+              <path class="cell" d="M216 28l34 10 46 -22 -34 -10Z" data-rank="24"></path>
+              <path class="cell filled" d="M250 38l34 10 46 -22 -34 -10Z" data-rank="11"></path>
+              <path class="cell" d="M284 48l34 10 46 -22 -34 -10Z" data-rank="41"></path>
+            </g>
+          </svg>
+          <figcaption>
+            <div><label for="budget">Cache entries</label><output for="budget" id="budget-value">18 / 48</output></div>
+            <input aria-describedby="legend" id="budget" max="48" min="1" step="1" type="range" value="18" />
+            <small id="legend"
+              >Illustration <span class="legend-merged">Merged</span><span class="legend-token">Exact</span></small
+            >
+          </figcaption>
+        </figure>
+      </section>
+
+      <section aria-labelledby="overview-title" class="section overview-section" id="overview">
+        <a class="marginal" href="#overview"><span>01</span> Overview</a>
+        <div class="section-inner">
+          <div class="section-heading heading-grid">
+            <div>
+              <h2 id="overview-title">Coverage and resolution</h2>
+            </div>
+            <p class="section-lead">
+              With a fixed KV cache, should the next entry cover a new passage or preserve more detail in a passage the
+              model already remembers? GraceKV compares both choices across all layers, KV heads and context slots under
+              one budget.
+            </p>
           </div>
-          <pre><code id="bibtex">@article{tian2026every,
+          <div class="decision-grid">
+            <article class="decision-block coverage-decision">
+              <span class="decision-kicker">Add</span>
+              <h3>Cover a new passage</h3>
+              <p>One root prototype makes an entire context slot visible to a particular layer and KV head.</p>
+            </article>
+            <article class="decision-block resolution-decision">
+              <span class="decision-kicker">Split</span>
+              <h3>Retain finer detail</h3>
+              <p>
+                A Split replaces one coarse prototype with its preselected child set, spending extra entries only where
+                detail is worth it.
+              </p>
+            </article>
+            <div aria-label="One stored K V pair equals one physical budget unit" class="budget-equation">
+              <span>1 stored K/V pair</span>
+              <strong>=</strong>
+              <span>1 physical budget unit</span>
+            </div>
+          </div>
+          <div
+            aria-label="Input layout: prompt and question are retained outside the compression budget; the long context is compressed; a recent context window remains exact and counts toward the budget."
+            class="input-budget"
+            role="img"
+          >
+            <div class="input-segment prompt-segment">
+              <strong>Prompt</strong>
+              <span>Exact, outside budget</span>
+            </div>
+            <div class="input-segment context-segment">
+              <strong>Compressible long context</strong>
+              <span>Shared Add / Split auction</span>
+            </div>
+            <div class="input-segment recent-segment">
+              <strong>Recent window</strong>
+              <span>Exact, counts toward budget</span>
+            </div>
+            <div class="input-segment question-segment">
+              <strong>Question + suffix</strong>
+              <span>Exact, outside budget</span>
+            </div>
+          </div>
+          <p class="input-budget-note">
+            GraceKV compresses the cache on the GPU after a single prefill. It reuses Q/K/V tensors, sampled hidden
+            states, question-region outputs and token surprisal from that pass. It needs no additional training or model
+            passes. Removed entries occupy no physical cache space.
+          </p>
+          <div class="method-contract">
+            <div>
+              <strong>No preset local quota</strong>
+              <p>
+                Layers, KV heads, and slots do not receive fixed slices of the budget before the input is understood.
+              </p>
+            </div>
+            <div>
+              <strong>Input-conditioned allocation</strong>
+              <p>The same passage may deserve different coverage and resolution in different layer-head pairs.</p>
+            </div>
+            <div>
+              <strong>Global competition, greedy solution</strong>
+              <p>
+                “Global” describes the scope of the auction. It does not claim exact combinatorial global optimality.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="walkthrough-title" class="section walkthrough-section" id="walkthrough">
+        <a class="marginal" href="#walkthrough"><span>02</span> Case study</a>
+        <div class="section-inner">
+          <div class="section-heading heading-grid">
+            <div>
+              <h2 id="walkthrough-title">Tracing two clues across 16.9K tokens</h2>
+            </div>
+            <p class="section-lead">
+              The question asks for a member of the group that performed “Good Little Girls.” The answer is not in the
+              first matching passage: the model must follow a two-hop evidence chain from the song to Blue Country, then
+              to Aaron Benward.
+            </p>
+          </div>
+          <div aria-label="Question to answer evidence chain" class="evidence-chain">
+            <div class="evidence-node question-node">
+              <span>Question</span>
+              <strong>Who was a member of the group that performed “Good Little Girls”?</strong>
+            </div>
+            <div aria-hidden="true" class="evidence-arrow">01</div>
+            <div class="evidence-node bridge-node">
+              <span>Evidence hop 1</span>
+              <strong>“Good Little Girls” → Blue Country</strong>
+            </div>
+            <div aria-hidden="true" class="evidence-arrow">02</div>
+            <div class="evidence-node answer-node">
+              <span>Evidence hop 2</span>
+              <strong>Blue Country → Aaron Benward</strong>
+            </div>
+          </div>
+          <figure class="paper-figure allocation-figure">
+            <a
+              aria-label="Open the GraceKV allocation case figure at full resolution"
+              class="enlarge"
+              href="assets/allocation-case.webp"
+              rel="noreferrer"
+              target="_blank"
+            >
+              <img
+                alt="GraceKV allocation case showing exact evidence tokens, merged background prototypes, dropped regions, unequal allocation across layers and KV heads, and finer resolution at high-relevance positions."
+                decoding="async"
+                height="792"
+                loading="lazy"
+                src="assets/allocation-case.webp"
+                width="2000"
+              />
+            </a>
+            <figcaption>
+              At 64× compression, evidence spans at tokens 3185–3272 and 5995–6082 receive fine or exact
+              representations, while an irrelevant span at 9000–9087, about 5.5K tokens from either evidence region, is
+              merged or dropped. Allocation is also unequal across layer–KV-head pairs: 232 entries on average, ranging
+              from 121 to 410. Figure 1 from the paper; open it for the full-resolution view.
+            </figcaption>
+          </figure>
+          <div aria-label="Representation legend" class="representation-legend">
+            <div>
+              <span class="legend-swatch exact-swatch"></span><strong>Exact</strong>
+              <p>Original token-level K/V for names, numbers, labels, or other sharp evidence.</p>
+            </div>
+            <div>
+              <span class="legend-swatch merged-swatch"></span><strong>Merged</strong>
+              <p>One prototype preserves a span coarsely when broad context matters more than every local detail.</p>
+            </div>
+            <div>
+              <span class="legend-swatch dropped-swatch"></span><strong>Dropped</strong>
+              <p>No physical cache entry is written for that slot in that particular layer-head pair.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="method-title" class="section method-section" id="method">
+        <a class="marginal" href="#method"><span>03</span> Method</a>
+        <div class="section-inner">
+          <div class="section-heading heading-grid method-heading">
+            <div>
+              <h2 id="method-title">How GraceKV allocates the cache</h2>
+            </div>
+            <p class="section-lead">
+              GraceKV partitions the input and builds a tree of increasingly precise representations for each slot. It
+              estimates how much each operation helps the current query, then spends the budget on the most useful
+              feasible operations.
+            </p>
+          </div>
+          <figure class="paper-figure method-figure technical-overview-figure">
+            <a
+              aria-label="Open the complete GraceKV method overview at full resolution"
+              class="enlarge"
+              href="assets/method-overview.webp"
+              rel="noreferrer"
+              target="_blank"
+            >
+              <img
+                alt="Complete GraceKV method overview with curvature-guided prototype trees, global budget flow, and a value flow combining attention, multi-hop relevance, distortion, and head sensitivity."
+                decoding="async"
+                height="864"
+                loading="lazy"
+                src="assets/method-overview.webp"
+                width="2000"
+              />
+            </a>
+            <figcaption>
+              Figure 2. From prototype trees to the physical cache. Open the figure for the full-resolution view.
+            </figcaption>
+          </figure>
+          <details class="step" id="step-1">
+            <summary><span>01</span><strong>Partition</strong><small>Find coherent slots</small></summary>
+            <section aria-labelledby="segmentation-title" class="method-chapter segmentation-chapter">
+              <div class="chapter-copy">
+                <h3 id="segmentation-title">Finding boundaries in hidden states</h3>
+                <p>
+                  GraceKV views normalized hidden states as a trajectory along token positions. Smooth stretches can
+                  share a longer coarse representation. Stable turns across layers and window scales are better
+                  structural boundaries.
+                </p>
+                <p>
+                  Token surprisal provides a smaller auxiliary signal, while a dynamic program also considers
+                  within-slot dispersion and reasonable slot lengths. Curvature decides
+                  <em>where a merge is structurally safe</em>; it does not decide which content is important to the
+                  current question.
+                </p>
+                <p class="method-maxim">Structure decides where to split. Relevance decides where to spend.</p>
+              </div>
+              <div
+                aria-label="Illustration of token boundary scores: smooth regions form long slots and peaks create shorter slots around rapid representational changes."
+                class="slot-demo"
+                role="img"
+              >
+                <div aria-hidden="true" class="slot-token-row">
+                  <span>the</span><span>meeting</span><span>covered</span><span>routine</span><span>updates</span
+                  ><span>then</span><span>ZX-41</span><span>expires</span><span>Friday</span><span>before</span
+                  ><span>the</span><span>migration</span>
+                </div>
+                <div aria-hidden="true" class="boundary-bars">
+                  <i style="--score: 22%"></i><i style="--score: 30%"></i><i style="--score: 25%"></i
+                  ><i style="--score: 34%"></i><i style="--score: 28%"></i
+                  ><i class="boundary-peak" style="--score: 86%"></i><i style="--score: 38%"></i
+                  ><i class="boundary-peak" style="--score: 96%"></i><i style="--score: 56%"></i
+                  ><i class="boundary-peak" style="--score: 78%"></i><i style="--score: 26%"></i
+                  ><i style="--score: 20%"></i>
+                </div>
+                <div aria-hidden="true" class="slot-partition">
+                  <span class="slot-a">Slot A · smooth</span>
+                  <span class="slot-b">Slot B · dense turns</span>
+                  <span class="slot-c">Slot C · smooth</span>
+                </div>
+                <p>Default target: about 64 tokens per slot, adaptively constrained between 16 and 128.</p>
+              </div>
+            </section>
+          </details>
+          <details class="step" id="step-2">
+            <summary><span>02</span><strong>Represent</strong><small>Build prototype trees</small></summary>
+            <section aria-labelledby="tree-title" class="method-chapter tree-chapter">
+              <div class="chapter-copy">
+                <h3 id="tree-title">One slot at four levels of detail</h3>
+                <p>
+                  The slot boundaries are shared, but every <code>(layer, KV head, slot)</code> tuple receives its own
+                  prototype tree. A frontier is a non-overlapping set of nodes that states exactly how this atomic unit
+                  is stored.
+                </p>
+                <ul class="frontier-meaning">
+                  <li><strong>0 entries:</strong> empty frontier, so the slot is physically absent.</li>
+                  <li><strong>1 entry:</strong> the root coarsely covers all eight tokens.</li>
+                  <li><strong>3 entries:</strong> selected subregions receive more local detail.</li>
+                  <li><strong>8 entries:</strong> every leaf stores its original token K/V.</li>
+                </ul>
+              </div>
+              <div class="frontier-tool" data-frontier-demo="" data-level="1">
+                <div class="frontier-tool-header">
+                  <div>
+                    <span>Frontier explorer</span>
+                    <strong data-frontier-title="">Coverage: one coarse prototype</strong>
+                  </div>
+                  <output aria-live="polite" data-frontier-count="">1 entry</output>
+                </div>
+                <div
+                  aria-label="Choose the number of entries used to represent the slot"
+                  class="frontier-controls"
+                  role="radiogroup"
+                >
+                  <button
+                    aria-checked="false"
+                    aria-label="0 entries"
+                    data-frontier-level="0"
+                    role="radio"
+                    tabindex="-1"
+                    type="button"
+                  >
+                    0
+                  </button>
+                  <button
+                    aria-checked="true"
+                    aria-label="1 entry"
+                    data-frontier-level="1"
+                    role="radio"
+                    tabindex="0"
+                    type="button"
+                  >
+                    1
+                  </button>
+                  <button
+                    aria-checked="false"
+                    aria-label="3 entries"
+                    data-frontier-level="3"
+                    role="radio"
+                    tabindex="-1"
+                    type="button"
+                  >
+                    3
+                  </button>
+                  <button
+                    aria-checked="false"
+                    aria-label="8 entries"
+                    data-frontier-level="8"
+                    role="radio"
+                    tabindex="-1"
+                    type="button"
+                  >
+                    8
+                  </button>
+                </div>
+                <div aria-hidden="true" class="tree-canvas">
+                  <div class="tree-level tree-root-level"><span class="tree-node node-root">1–8</span></div>
+                  <div class="tree-level tree-pair-level">
+                    <span class="tree-node node-14">1–4</span><span class="tree-node node-58">5–8</span>
+                  </div>
+                  <div class="tree-level tree-quad-level">
+                    <span class="tree-node node-12">1–2</span><span class="tree-node node-34">3–4</span
+                    ><span class="tree-node node-56">5–6</span><span class="tree-node node-78">7–8</span>
+                  </div>
+                  <div class="tree-level tree-leaf-level">
+                    <span class="tree-node leaf">1</span><span class="tree-node leaf">2</span
+                    ><span class="tree-node leaf">3</span><span class="tree-node leaf">4</span
+                    ><span class="tree-node leaf">5</span><span class="tree-node leaf">6</span
+                    ><span class="tree-node leaf">7</span><span class="tree-node leaf">8</span>
+                  </div>
+                </div>
+                <p data-frontier-description="">
+                  One stored prototype keeps the whole slot addressable, but local token detail is merged.
+                </p>
+              </div>
+            </section>
+            <section aria-labelledby="prototype-title" class="method-chapter prototype-chapter">
+              <div class="chapter-copy chapter-copy-wide">
+                <h3 id="prototype-title">Preserving attention when merging tokens</h3>
+                <p>
+                  A coarse node represents a contiguous interval with one packed entry. GraceKV makes the packed
+                  representation consistent with the decoder that will actually consume it.
+                </p>
+              </div>
+              <div class="prototype-anatomy">
+                <div>
+                  <span class="anatomy-label">Key</span>
+                  <h4>Unrotate, average, rerotate</h4>
+                  <p>
+                    Post-RoPE keys live in different rotated coordinates. GraceKV inverse-rotates them, averages in one
+                    shared frame, then applies RoPE at a representative position.
+                  </p>
+                </div>
+                <div>
+                  <span class="anatomy-label">Value</span>
+                  <h4>Let relevant tokens speak louder</h4>
+                  <p>
+                    Values are weighted by task relevance, with a 10% uniform base so lower-value background information
+                    never loses all influence.
+                  </p>
+                </div>
+                <div>
+                  <span class="anatomy-label">Multiplicity</span>
+                  <h4>Discount incoherent merges</h4>
+                  <p>
+                    Key coherence determines how many original tokens the prototype should effectively count for,
+                    preventing an averaged “ghost key” from receiving exaggerated attention mass.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </details>
+          <details class="step" id="step-3">
+            <summary><span>03</span><strong>Value</strong><small>Trace direct and indirect evidence</small></summary>
+            <section aria-labelledby="value-title" class="method-chapter value-chapter">
+              <div class="chapter-copy">
+                <h3 id="value-title">Estimating relevance to the query</h3>
+                <p>
+                  Direct attention from question and sequence-tail probes identifies explicit evidence. Two rounds of
+                  token-to-token propagation then recover indirect dependencies, such as a bridge entity that the
+                  question does not attend to strongly on its own.
+                </p>
+                <p>
+                  Token values sum upward through the prototype tree. A layer-KV-head sensitivity multiplier captures
+                  how strongly that component affects the model output. Curvature and surprisal are not multiplied into
+                  relevance: they shape the tree, while attention evidence values its nodes.
+                </p>
+              </div>
+              <div
+                aria-label="Value flow from a question to direct evidence, through indirect supporting evidence, then upward from token leaves into prototype nodes."
+                class="value-flow"
+                role="img"
+              >
+                <div class="value-flow-chain">
+                  <span class="flow-question">Question probes</span>
+                  <b aria-hidden="true">+</b>
+                  <span class="flow-direct">Direct attention</span>
+                  <b aria-hidden="true">+</b>
+                  <span class="flow-hop">Two-hop evidence</span>
+                </div>
+                <div class="value-equation">
+                  <span>input-conditioned relevance</span>
+                  <b>×</b>
+                  <span>representation fidelity gain</span>
+                  <b>×</b>
+                  <span>head sensitivity</span>
+                </div>
+                <div class="value-tree">
+                  <span class="value-parent">node value</span>
+                  <span class="value-child">token</span><span class="value-child">token</span
+                  ><span class="value-child">token</span><span class="value-child">token</span>
+                </div>
+                <p>
+                  Children conserve their value when aggregated into a parent, so the same signal can price both
+                  coverage at the root and refinement deeper in the tree.
+                </p>
+              </div>
+            </section>
+            <section aria-labelledby="floor-title" class="method-chapter floor-chapter">
+              <div class="chapter-copy">
+                <h3 id="floor-title">Protecting individual facts</h3>
+                <p>
+                  Names, numbers, labels, and few-shot output formats can have a non-smooth payoff: the exact leaf is
+                  very useful, while the intermediate splits needed to reach it may look less attractive one step at a
+                  time.
+                </p>
+                <p>
+                  GraceKV therefore isolates a small, budget-capped set of high-value
+                  <code>(layer, KV head, token)</code> leaves before the main auction. The protection is neither free
+                  nor duplicated outside the tree.
+                </p>
+              </div>
+              <div
+                aria-label="A singleton floor path from a slot root through an internal span to an exact Aaron Benward token"
+                class="floor-path"
+              >
+                <div><span>Root Add</span><strong>evidence slot</strong></div>
+                <i aria-hidden="true"></i>
+                <div><span>Split / Extract</span><strong>name-bearing span</strong></div>
+                <i aria-hidden="true"></i>
+                <div class="floor-exact"><span>Exact leaf</span><strong>Aaron Benward</strong></div>
+                <p>
+                  The complete path cost is charged to the same hard physical budget. Shared ancestors are paid only
+                  once.
+                </p>
+              </div>
+            </section>
+          </details>
+          <details class="step" id="step-4">
+            <summary><span>04</span><strong>Allocate</strong><small>Rank Add and Split globally</small></summary>
+            <section aria-labelledby="auction-title" class="method-chapter auction-chapter">
+              <div class="chapter-copy">
+                <h3 id="auction-title">Comparing Add and Split operations</h3>
+                <p>
+                  Add compares complete dropping with one-root coverage. Split compares a parent prototype with its
+                  finer child set. Both are scored per newly created cache entry, so an operation in an early layer can
+                  compete directly with a different head, slot, or resolution elsewhere.
+                </p>
+                <div
+                  aria-label="Utility per entry equals relevance times fidelity gain times head sensitivity divided by new physical entries"
+                  class="utility-formula"
+                >
+                  <span>utility per entry</span>
+                  <strong>=</strong>
+                  <span>relevance × fidelity gain × head sensitivity</span>
+                  <strong>÷</strong>
+                  <span>new physical entries</span>
+                </div>
+              </div>
+              <div class="auction-board">
+                <div class="auction-heading">
+                  <div>
+                    <span>Illustrative six-entry auction</span>
+                    <strong>Highest affordable marginal utility wins next</strong>
+                  </div>
+                  <div aria-label="Six of six illustrative budget entries allocated" class="budget-meter" role="img">
+                    <i></i><i></i><i></i><i></i><i></i><i></i>
+                  </div>
+                </div>
+                <ol class="auction-queue">
+                  <li>
+                    <span>1</span>
+                    <div>
+                      <strong>Floor path · exact token</strong><small>Layer 18 · Head 2 · Slot B · cost 3</small>
+                    </div>
+                    <i style="--utility: 100%"></i>
+                  </li>
+                  <li>
+                    <span>2</span>
+                    <div><strong>Split · expiry phrase</strong><small>Layer 18 · Head 2 · Slot B · cost 1</small></div>
+                    <i style="--utility: 78%"></i>
+                  </li>
+                  <li>
+                    <span>3</span>
+                    <div>
+                      <strong>Add · troubleshooting notes</strong><small>Layer 9 · Head 0 · Slot C · cost 1</small>
+                    </div>
+                    <i style="--utility: 57%"></i>
+                  </li>
+                  <li>
+                    <span>4</span>
+                    <div>
+                      <strong>Add · meeting background</strong><small>Layer 4 · Head 1 · Slot A · cost 1</small>
+                    </div>
+                    <i style="--utility: 39%"></i>
+                  </li>
+                </ol>
+                <div
+                  aria-label="Illustrative final six-entry cache: one coarse entry for slot A, four mixed-resolution entries for slot B, and one coarse entry for slot C"
+                  class="toy-cache"
+                >
+                  <span class="toy-coarse">A coarse</span>
+                  <span class="toy-merged">B context</span>
+                  <span class="toy-exact">ZX-41</span>
+                  <span class="toy-exact">Friday</span>
+                  <span class="toy-merged">B detail</span>
+                  <span class="toy-coarse">C coarse</span>
+                </div>
+                <p>
+                  Toy values are illustrative. The real queue spans every layer, KV head, slot, and currently exposed
+                  tree operation.
+                </p>
+              </div>
+            </section>
+          </details>
+          <details class="step" id="step-5">
+            <summary><span>05</span><strong>Pack</strong><small>Write a physical ragged cache</small></summary>
+            <section aria-labelledby="pack-title" class="method-chapter pack-chapter">
+              <div class="chapter-copy">
+                <h3 id="pack-title">Packing selected nodes</h3>
+                <p>
+                  Each layer-head pair receives an independently sized ragged cache. An unselected root produces no
+                  entry; an internal node stores a packed prototype; a singleton stores the original K/V. Newly
+                  generated tokens are appended with multiplicity one.
+                </p>
+                <p>
+                  When the budget returns to FullKV scale, every tree can expand to token leaves and recover the
+                  original contextual entries exactly.
+                </p>
+              </div>
+              <div
+                aria-label="Ragged cache rows of unequal length for different layer and KV head pairs, mixing coarse prototypes, refined spans, and exact singleton entries."
+                class="ragged-cache"
+                role="img"
+              >
+                <div>
+                  <b>L4 H0</b><span class="cache-coarse">16</span><span class="cache-coarse">16</span
+                  ><span class="cache-refined">4</span><span class="cache-exact">1</span>
+                </div>
+                <div>
+                  <b>L9 H1</b><span class="cache-coarse">32</span><span class="cache-refined">8</span
+                  ><span class="cache-refined">4</span><span class="cache-exact">1</span
+                  ><span class="cache-exact">1</span><span class="cache-refined">4</span>
+                </div>
+                <div>
+                  <b>L18 H2</b><span class="cache-refined">8</span><span class="cache-exact">1</span
+                  ><span class="cache-exact">1</span><span class="cache-exact">1</span
+                  ><span class="cache-refined">2</span><span class="cache-refined">4</span
+                  ><span class="cache-coarse">16</span>
+                </div>
+                <div>
+                  <b>L23 H3</b><span class="cache-coarse">32</span><span class="cache-coarse">16</span
+                  ><span class="cache-refined">4</span>
+                </div>
+                <p>
+                  <span class="cache-coarse"></span>coarse prototype <span class="cache-refined"></span>refined
+                  prototype <span class="cache-exact"></span>exact token
+                </p>
+              </div>
+            </section>
+          </details>
+
+          <details class="technical-details">
+            <summary>Technical details and default settings</summary>
+            <div>
+              <p>
+                <strong>Slot construction.</strong> Multi-layer, multi-scale curvature is stabilized across sampled
+                depths and windows; surprisal is a smaller auxiliary boundary signal. Default slot length is 16–128
+                tokens with a target of 64.
+              </p>
+              <p>
+                <strong>Value flow.</strong> Question and sequence-tail probes seed direct relevance; two graph hops
+                with default weight 0.3 recover indirect evidence. Parent values equal the sum of child values.
+              </p>
+              <p>
+                <strong>Prototype fidelity.</strong> Probe-based distortion weighs attention-partition error and
+                value-aggregate error at 0.25:0.75. Tree construction considers high-curvature split candidates plus the
+                midpoint, and may isolate a salient token with a three-way child set.
+              </p>
+              <p>
+                <strong>Singleton floor.</strong> Its default cap is 0.6 of the allocatable base budget, but this is a
+                hard maximum rather than a guaranteed 60% spend. Every realized singleton pays its complete tree path
+                cost.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section aria-labelledby="results-title" class="section results-section" id="results">
+        <a class="marginal" href="#results"><span>04</span> Results</a>
+        <div class="section-inner">
+          <div class="section-heading heading-grid">
+            <div>
+              <h2 id="results-title">Quality, memory and build time</h2>
+            </div>
+            <p class="section-lead">
+              On Qwen2.5-7B-Instruct, GraceKV ranked first in 20 of 24 LongBench settings. At 128× compression the
+              quality loss varies by task. The memory savings also come with a one-time cache construction cost.
+            </p>
+          </div>
+          <div class="result-stats">
+            <article class="result-stat">
+              <strong>20 / 24</strong>
+              <span>LongBench settings ranked first; GraceKV ranks second in the other four</span>
+            </article>
+            <article class="result-stat">
+              <strong>24 / 32</strong>
+              <span>LongBench + RULER task-budget settings ranked first on Qwen2.5-7B</span>
+            </article>
+            <article class="result-stat">
+              <strong>128×</strong>
+              <span
+                >Highest evaluated LongBench compression ratio, used as a stress test rather than a lossless claim</span
+              >
+            </article>
+          </div>
+
+          <div class="table-wrap">
+            <div class="table-heading">
+              <h3 id="benchmark-table-title">LongBench scores by compression ratio</h3>
+              <p>Qwen2.5-7B-Instruct. F1 for QA; Rouge-L for summarization and few-shot, all ×100.</p>
+            </div>
+            <div aria-labelledby="benchmark-table-title" class="scroll-table" role="region" tabindex="0">
+              <table aria-labelledby="benchmark-table-title">
+                <thead>
+                  <tr>
+                    <th scope="col">Task</th>
+                    <th scope="col">FullKV</th>
+                    <th scope="col">4×</th>
+                    <th scope="col">8×</th>
+                    <th scope="col">16×</th>
+                    <th scope="col">32×</th>
+                    <th scope="col">64×</th>
+                    <th scope="col">128×</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Single-document QA</th>
+                    <td>43.95</td>
+                    <td><strong>42.97</strong></td>
+                    <td><strong>41.58</strong></td>
+                    <td><strong>38.45</strong></td>
+                    <td><strong>35.57</strong></td>
+                    <td><strong>31.49</strong></td>
+                    <td><strong>25.81</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Multi-document QA</th>
+                    <td>29.86</td>
+                    <td><strong>30.18</strong></td>
+                    <td><strong>29.90</strong></td>
+                    <td><strong>28.78</strong></td>
+                    <td><strong>28.18</strong></td>
+                    <td><strong>27.09</strong></td>
+                    <td><strong>25.19</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Summarization</th>
+                    <td>15.97</td>
+                    <td><strong>15.03</strong></td>
+                    <td><strong>14.51</strong></td>
+                    <td><strong>14.04</strong></td>
+                    <td><strong>13.48</strong></td>
+                    <td><strong>12.58</strong></td>
+                    <td><strong>11.88</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Few-shot</th>
+                    <td>36.23</td>
+                    <td><strong>35.82</strong></td>
+                    <td><strong>34.77</strong></td>
+                    <td><strong>33.92</strong></td>
+                    <td><strong>33.80</strong></td>
+                    <td><strong>33.18</strong></td>
+                    <td><strong>32.83</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="quality-reading">
+            <div class="quality-copy">
+              <h3>How much of the original score remains?</h3>
+              <p>
+                At 4×, every LongBench category retains at least 94% of its FullKV row score. At 16×, the four
+                categories retain roughly 87–96%. The 128× setting is a deliberate stress test: useful behavior remains,
+                but the loss becomes strongly task-dependent.
+              </p>
+
+              <div aria-label="Compression ratio" class="ratios" role="group">
+                <button aria-pressed="false" data-ratio="4" type="button">4×</button
+                ><button aria-pressed="false" data-ratio="8" type="button">8×</button
+                ><button aria-pressed="false" data-ratio="16" type="button">16×</button
+                ><button aria-pressed="false" data-ratio="32" type="button">32×</button
+                ><button aria-pressed="false" data-ratio="64" type="button">64×</button
+                ><button aria-pressed="true" data-ratio="128" type="button">128×</button>
+              </div>
+            </div>
+            <figure aria-labelledby="retention-title" class="retention-figure">
+              <figcaption aria-live="polite" id="retention-title">
+                Share of each FullKV row score retained at 128×
+              </figcaption>
+              <div class="retention-row">
+                <span>Few-shot</span>
+                <i><b style="--retention: 90.6%"></b></i>
+                <strong>90.6%</strong>
+              </div>
+              <div class="retention-row">
+                <span>Multi-doc QA</span>
+                <i><b style="--retention: 84.4%"></b></i>
+                <strong>84.4%</strong>
+              </div>
+              <div class="retention-row">
+                <span>Summarization</span>
+                <i><b style="--retention: 74.4%"></b></i>
+                <strong>74.4%</strong>
+              </div>
+              <div class="retention-row">
+                <span>Single-doc QA</span>
+                <i><b style="--retention: 58.7%"></b></i>
+                <strong>58.7%</strong>
+              </div>
+              <p>
+                Descriptive ratios computed within each published table row; they are not a universal quality guarantee.
+              </p>
+            </figure>
+          </div>
+          <details class="supplement">
+            <summary>Task breakdown and RULER</summary>
+            <div class="task-needs">
+              <div>
+                <span>Summarization</span>
+                <strong>Keep the whole document in view</strong>
+                <p>Broad, lower-resolution coverage prevents entire topics or sections from disappearing.</p>
+              </div>
+              <div>
+                <span>QA and retrieval</span>
+                <strong>Resolve a few locations precisely</strong>
+                <p>Names, values, and evidence hops need exact or finely split entries amid long distractor context.</p>
+              </div>
+              <div>
+                <span>Few-shot generation</span>
+                <strong>Preserve patterns and exact formats</strong>
+                <p>
+                  Demonstration structure benefits from coverage, while labels and answer formats benefit from
+                  singletons.
+                </p>
+              </div>
+            </div>
+            <div
+              aria-label="GraceKV RULER retrieval results: 87.25 at 4x compression with a nominal 4096-entry budget, 86.75 at 8x with 2048, 86.25 at 16x with 1024, and 76.50 at 32x with 512"
+              class="ruler-result"
+            >
+              <div>
+                <p class="section-label">Precise retrieval under a shrinking budget</p>
+                <h3>GraceKV remains above 76 at the tightest evaluated 32× budget.</h3>
+                <p>
+                  RULER set recall checks whether every distant target is recovered, making it a strict test of local
+                  addressability rather than approximate semantic similarity. In this Qwen2.5-7B-Instruct Retrieval
+                  setting, moving from 4× to 16× costs 1.00 point, while moving from 16× to 32× costs 9.75 points.
+                </p>
+              </div>
+              <div class="ruler-track">
+                <span><strong>87.25</strong><small>4× · nominal 4K</small></span>
+                <i aria-hidden="true"></i>
+                <span><strong>86.75</strong><small>8× · nominal 2K</small></span>
+                <i aria-hidden="true"></i>
+                <span><strong>86.25</strong><small>16× · nominal 1K</small></span>
+                <i aria-hidden="true"></i>
+                <span><strong>76.50</strong><small>32× · nominal 512</small></span>
+              </div>
+            </div>
+          </details>
+          <div class="efficiency-grid">
+            <figure class="efficiency-figure">
+              <a class="enlarge" href="assets/efficiency.webp" rel="noreferrer" target="_blank"
+                ><img
+                  alt="Plots of KV cache memory and per-token decode latency against context length for FullKV and GraceKV at 4x, 8x, and 16x compression."
+                  decoding="async"
+                  height="1314"
+                  loading="lazy"
+                  src="assets/efficiency.webp"
+                  width="960"
+              /></a>
+              <figcaption>
+                Physical KV cache memory and per-token decode latency as context grows. Figure 3 from the paper.
+              </figcaption>
+            </figure>
+            <div class="efficiency-copy">
+              <p class="section-label">Efficiency at 30K context</p>
+              <h3>KV memory at 30K tokens</h3>
+              <dl class="efficiency-metrics">
+                <div>
+                  <dt>FullKV</dt>
+                  <dd>1.77 GB</dd>
+                </div>
+                <div>
+                  <dt>GraceKV 4×</dt>
+                  <dd>463 MB</dd>
+                </div>
+                <div>
+                  <dt>GraceKV 8×</dt>
+                  <dd>246 MB</dd>
+                </div>
+                <div>
+                  <dt>GraceKV 16×</dt>
+                  <dd>137 MB</dd>
+                </div>
+              </dl>
+              <p class="efficiency-meaning">
+                That is roughly 74%, 86%, and 92% less KV-cache memory at 4×, 8×, and 16×. In practice, this headroom
+                can make longer contexts or larger batches feasible, depending on the model weights, activations,
+                serving stack, and available GPU memory.
+              </p>
+              <div
+                aria-label="Approximate number of 30K KV cache footprints within the 1.77 GB FullKV cache memory envelope"
+                class="capacity-translation"
+              >
+                <p>Within the same <strong>1.77 GB KV-only envelope</strong></p>
+                <div>
+                  <span>FullKV</span><i><b style="--capacity: 7.7%"></b></i><strong>1.0 cache</strong>
+                </div>
+                <div>
+                  <span>GraceKV 4×</span><i><b style="--capacity: 29.5%"></b></i><strong>≈3.8 caches</strong>
+                </div>
+                <div>
+                  <span>GraceKV 8×</span><i><b style="--capacity: 55.8%"></b></i><strong>≈7.2 caches</strong>
+                </div>
+                <div>
+                  <span>GraceKV 16×</span><i><b style="--capacity: 100%"></b></i><strong>≈12.9 caches</strong>
+                </div>
+                <small
+                  >This is cache-footprint arithmetic, not an end-to-end concurrency claim; weights, activations,
+                  fragmentation, and the serving stack also consume memory.</small
+                >
+              </div>
+            </div>
+          </div>
+
+          <div class="measured-systems">
+            <div class="measured-systems-heading">
+              <div>
+                <p class="section-label">Measured system tradeoff at 8×</p>
+                <h3>One-time cost and decoding speed</h3>
+              </div>
+              <p>
+                Qwen2.5-7B-Instruct; one compression after prefill, then a fixed RaggedCache and the same greedy
+                decoder. LongBench rows average about 200 examples and RULER rows 100. The table reports the default
+                path that produced the main quality results.
+              </p>
+            </div>
+            <div
+              aria-describedby="system-table-note"
+              aria-labelledby="system-table-title"
+              class="system-table-wrap"
+              role="region"
+              tabindex="0"
+            >
+              <h4 class="sr-only" id="system-table-title">
+                Measured physical cache, decoding latency, and one-time construction latency at eight times compression
+              </h4>
+              <table aria-labelledby="system-table-title" class="system-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Workload</th>
+                    <th scope="col">FullKV cache</th>
+                    <th scope="col">GraceKV cache</th>
+                    <th scope="col">Cache left</th>
+                    <th scope="col">Decode, Full → Grace</th>
+                    <th scope="col">Build once</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Qasper</th>
+                    <td>294.9 MiB</td>
+                    <td>51.7 MiB</td>
+                    <td><strong>17.5%</strong></td>
+                    <td>23.15 → 24.02 ms/token</td>
+                    <td>5.51 s</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">MultiNews</th>
+                    <td>181.3 MiB</td>
+                    <td>53.9 MiB</td>
+                    <td><strong>29.7%</strong></td>
+                    <td>23.23 → 23.33 ms/token</td>
+                    <td>3.00 s</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SAMSum</th>
+                    <td>523.2 MiB</td>
+                    <td>93.7 MiB</td>
+                    <td><strong>17.9%</strong></td>
+                    <td>24.43 → 23.95 ms/token</td>
+                    <td>13.03 s</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">RULER-FWE</th>
+                    <td>877.0 MiB</td>
+                    <td>130.3 MiB</td>
+                    <td><strong>14.9%</strong></td>
+                    <td>25.63 → 24.06 ms/token</td>
+                    <td>20.41 s</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">RULER-MQNIAH</th>
+                    <td>887.4 MiB</td>
+                    <td>131.4 MiB</td>
+                    <td><strong>14.8%</strong></td>
+                    <td>25.17 → 23.28 ms/token</td>
+                    <td>21.53 s</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="system-table-note" id="system-table-note">
+              “Cache left” is GraceKV cache divided by FullKV cache. These latency numbers describe this unified
+              one-shot protocol; they are not end-to-end service measurements and should not be extrapolated to native
+              step-wise eviction implementations.
+            </p>
+          </div>
+          <details class="supplement">
+            <summary>Deployment scenarios</summary>
+            <div class="practical-impact">
+              <div>
+                <span>Steady-state decoding</span>
+                <strong>Fewer entries reduce cache traffic, but not every latency</strong>
+                <p>
+                  Under the unified fixed-cache greedy decoder, GraceKV and FullKV are typically in the same 23–25
+                  ms/token range. The measured difference changes sign across datasets, so memory reduction is the
+                  robust conclusion; speedup remains kernel- and workload-dependent.
+                </p>
+              </div>
+              <div>
+                <span>One-time construction</span>
+                <strong>Flexibility has an upfront cost</strong>
+                <p>
+                  The default path used for the main quality results takes 3.00–21.53 seconds across the five detailed
+                  workloads below. This is paid once after prefill, making tree construction the main systems
+                  optimization target.
+                </p>
+              </div>
+              <div>
+                <span>Where it matters most</span>
+                <strong>Long or reusable contexts</strong>
+                <p>
+                  The tradeoff is most attractive when memory is the binding constraint, the context will support a long
+                  continuation or repeated turns, or severe compression would otherwise erase critical evidence.
+                </p>
+              </div>
+            </div>
+            <div class="deployment-guide">
+              <div class="deployment-heading">
+                <p class="section-label">What this can change in practice</p>
+                <h3>Where a smaller cache helps</h3>
+                <p>
+                  Saved KV-cache bytes may support longer serviceable contexts or larger batches. These are deployment
+                  implications, not end-to-end serving measurements; realized gains also depend on model weights,
+                  activations, memory fragmentation, and the scheduler.
+                </p>
+              </div>
+              <div class="deployment-scenarios">
+                <article>
+                  <span>Document assistants</span>
+                  <strong>Keep more source material resident</strong>
+                  <p>
+                    A smaller cache can make it feasible to keep more of a long report, contract, or paper collection
+                    resident without forcing every section to receive the same resolution. Repeated generations from the
+                    same complete prefill state can amortize construction.
+                  </p>
+                </article>
+                <article>
+                  <span>Agents and coding systems</span>
+                  <strong>Preserve exact identifiers inside long histories</strong>
+                  <p>
+                    Repository context, tool traces, entity names, numbers, and output formats mix broad background with
+                    a few exact facts, matching the method's coverage-versus-resolution design.
+                  </p>
+                </article>
+                <article>
+                  <span>Multi-user serving</span>
+                  <strong>Create possible batch or concurrency headroom</strong>
+                  <p>
+                    When KV memory limits admission, a smaller physical cache may let a serving system keep more
+                    sessions on device or reduce pressure to evict and offload caches. This behavior was not measured
+                    end to end in the paper.
+                  </p>
+                </article>
+                <article class="deployment-caution">
+                  <span>Where the tradeoff is weaker</span>
+                  <strong>Short, one-shot, or compute-bound requests</strong>
+                  <p>
+                    If generation is brief, the context is small, or attention is not memory-bandwidth limited, the
+                    seconds-level construction cost can outweigh the steady-state saving. The paper therefore presents
+                    memory capacity as the primary near-term systems benefit.
+                  </p>
+                </article>
+              </div>
+            </div>
+          </details>
+          <details class="supplement">
+            <summary>Ablation study</summary>
+            <div class="ablation-lessons">
+              <div class="ablation-heading">
+                <p class="section-label">What the ablations say</p>
+                <h3>Contribution of each component</h3>
+                <p>
+                  Change in Qwen2.5-7B single-document QA versus the full method. Larger drops identify the parts doing
+                  the most work.
+                </p>
+              </div>
+              <dl>
+                <div>
+                  <dt>Without multi-resolution trees <span>−2.53 / −2.37</span></dt>
+                  <dd>
+                    The cache loses the ability to move continuously from dropping to coarse coverage to exact token
+                    retention.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Without global allocation <span>−2.25 / −1.98</span></dt>
+                  <dd>
+                    Fixed layer-head limits trap unused budget and prevent it from flowing to higher-utility operations
+                    elsewhere.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Without the singleton floor <span>−1.14 / −1.45</span></dt>
+                  <dd>
+                    Greedy marginal steps can blur entities, numbers, labels, and other facts whose exact benefit
+                    appears only after a complete refinement path.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Without curvature-guided structure <span>−0.43 / −0.93</span></dt>
+                  <dd>
+                    Uniform chunks are more likely to merge across representational turns or spend roots on
+                    unnecessarily short smooth regions.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Without multi-hop relevance <span>−0.57 / −0.37</span></dt>
+                  <dd>
+                    Indirect evidence can receive too little value when the question attends mainly to the first hop in
+                    a reasoning chain.
+                  </dd>
+                </div>
+              </dl>
+              <p class="ablation-note">
+                Each pair reports the score drop at 8× / 64×; the complete method scores 41.58 / 31.49.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section aria-labelledby="citation-title" class="section citation-section" id="citation">
+        <a class="marginal" href="#citation"><span>05</span> Cite</a>
+        <div class="section-inner citation-grid">
+          <div>
+            <h2 id="citation-title">Cite GraceKV</h2>
+            <p class="citation-copy">
+              Tian, Haolin; Liu, Yuzhe; and Wang, Tonghan. 2026. Every Cache Entry Earns Its Place: Global Allocation of
+              Resolution and Coverage for KV Cache Compression. arXiv:2608.07001.
+            </p>
+            <div class="citation-links">
+              <a href="https://doi.org/10.48550/arXiv.2608.07001" rel="noreferrer" target="_blank">
+                DOI
+                <svg aria-hidden="true"><use href="#icon-external"></use></svg>
+              </a>
+            </div>
+          </div>
+          <div class="bibtex-block">
+            <div class="bibtex-header">
+              <span>BibTeX</span>
+              <button data-copy-citation="" title="Copy BibTeX" type="button">
+                <svg aria-hidden="true"><use href="#icon-copy"></use></svg>
+                <span aria-live="polite" data-copy-label="">Copy</span>
+              </button>
+            </div>
+            <pre><code id="bibtex">@article{tian2026every,
   title   = {Every Cache Entry Earns Its Place: Global Allocation of Resolution and Coverage for KV Cache Compression},
   author  = {Tian, Haolin and Liu, Yuzhe and Wang, Tonghan},
   journal = {arXiv preprint arXiv:2608.07001},
   year    = {2026}
 }</code></pre>
+          </div>
         </div>
+      </section>
+    </main>
+    <dialog aria-label="Full-size figure" id="viewer">
+      <form method="dialog">
+        <a class="original" href="assets/allocation-case.webp" rel="noreferrer" target="_blank">Open original ↗</a
+        ><button aria-label="Close figure" autofocus="" type="submit">
+          <svg aria-hidden="true"><use href="#icon-x"></use></svg>
+        </button>
+      </form>
+      <div class="image-scroll" tabindex="0"><img alt="" /></div>
+    </dialog>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <a class="footer-mark" href="#top">Back to top ↑</a>
+        <p>Haolin Tian, Yuzhe Liu, and Tonghan Wang. Tsinghua University.</p>
+        <nav aria-label="Footer navigation">
+          <a href="../researchs.html">Researchs</a>
+          <a href="https://arxiv.org/abs/2608.07001" rel="noreferrer" target="_blank">arXiv</a>
+          <a href="https://arxiv.org/pdf/2608.07001" rel="noreferrer" target="_blank">PDF</a>
+        </nav>
       </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <a class="footer-mark" href="#top">GraceKV</a>
-      <p>Haolin Tian, Yuzhe Liu, and Tonghan Wang. Tsinghua University.</p>
-      <nav aria-label="Footer navigation">
-        <a href="../researchs.html">Researchs</a>
-        <a href="https://arxiv.org/abs/2608.07001" target="_blank" rel="noreferrer">arXiv</a>
-        <a href="https://arxiv.org/pdf/2608.07001" target="_blank" rel="noreferrer">PDF</a>
-      </nav>
-    </div>
-  </footer>
-  <script data-goatcounter="https://yuzheliu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-</body>
+    </footer>
+  </body>
 </html>
