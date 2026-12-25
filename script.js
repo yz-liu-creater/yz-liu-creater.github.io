@@ -5,6 +5,10 @@ const translations = {
     "nav.projects": "Projects",
     "nav.blogs": "Blogs",
     "nav.friends": "Friends",
+    "friends.exchange": "Exchange links",
+    "friends.instructions": "To add my site to your links page, copy the details below.",
+    "friends.copy": "Copy",
+    "friends.manual": "Text selected. Copy it manually.",
     "nav.label": "Main navigation",
     "nav.skip": "Skip to content",
     "theme.toDark": "Switch to dark mode",
@@ -48,6 +52,10 @@ const translations = {
     "nav.projects": "项目",
     "nav.blogs": "博客",
     "nav.friends": "友链",
+    "friends.exchange": "交换友链",
+    "friends.instructions": "想添加本站为友链，可以直接复制下面的信息。",
+    "friends.copy": "复制",
+    "friends.manual": "已选中友链信息，请手动复制",
     "nav.label": "主导航",
     "nav.skip": "跳到正文",
     "theme.toDark": "切换到深色模式",
@@ -94,9 +102,7 @@ const themeButton = document.querySelector(".theme");
 const langButton = document.querySelector(".lang");
 const copyButton = document.querySelector(".copy");
 const address = document.querySelector(".address a");
-const statusText = document.querySelector('[role="status"]');
 let language;
-let feedbackTimer;
 
 function readPreference(key) {
   try {
@@ -150,7 +156,7 @@ function applyLanguage(lang) {
   langButton.textContent = zh ? "EN" : "中文";
   langButton.lang = zh ? "en" : "zh-CN";
   label(langButton, zh ? "EN · Switch to English" : "切换到中文");
-  statusText.textContent = "";
+  document.querySelectorAll('[role="status"]').forEach((el) => (el.textContent = ""));
   themeLabel();
 }
 function initPreferences() {
@@ -176,21 +182,36 @@ themeButton.addEventListener("click", () => {
   themeLabel();
 });
 
-copyButton.addEventListener("click", async () => {
-  clearTimeout(feedbackTimer);
-  try {
-    await navigator.clipboard.writeText(address.textContent.trim());
-    statusText.textContent = translations[language]["action.copied"];
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(address);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    statusText.textContent = translations[language]["action.manual"];
-  }
-  feedbackTimer = setTimeout(() => (statusText.textContent = ""), 2300);
-});
+function bindCopy(button, source, status, manualKey) {
+  let timer;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(source.textContent.trim());
+      status.textContent = translations[language]["action.copied"];
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = translations[language][manualKey];
+    }
+    timer = setTimeout(() => (status.textContent = ""), 2300);
+  });
+}
+
+bindCopy(copyButton, address, document.querySelector('.address [role="status"]'), "action.manual");
+const snippet = document.querySelector(".link-snippet");
+if (snippet) {
+  bindCopy(
+    snippet.querySelector(".copy-link"),
+    snippet.querySelector("code"),
+    snippet.querySelector('[role="status"]'),
+    "friends.manual",
+  );
+}
 
 const portrait = document.querySelector(".portrait");
 const lightbox = document.querySelector("#lightbox");

@@ -12,8 +12,8 @@
         if (localStorage.getItem("yuzhe-site-theme") === "dark") document.documentElement.dataset.theme = "dark";
       } catch {}
     </script>
-    <link rel="stylesheet" href="../style.css?v=20261225b" />
-    <script src="../script.js?v=20261225a" defer></script>
+    <link rel="stylesheet" href="../style.css?v=20261225c" />
+    <script src="../script.js?v=20261225c" defer></script>
   </head>
   <body
     data-page="friends"
@@ -148,6 +148,27 @@
           </svg>
         </a>
       </div>
+      <section class="exchange" id="exchange" aria-labelledby="exchange-title">
+        <h2 id="exchange-title" data-i18n="friends.exchange">Exchange links</h2>
+        <p data-i18n="friends.instructions">To add my site to your links page, copy the details below.</p>
+        <div class="link-snippet">
+          <button type="button" class="copy-link" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" />
+              <path d="M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+            </svg>
+            <span data-i18n="friends.copy">Copy</span>
+          </button>
+          <span role="status"></span>
+          <pre><code id="friend-info">{
+  <span>title</span>: "Liu Yuzhe",
+  <span>intro</span>: "('-')",
+  <span>link</span>: "<a href="https://yz-liu-creater.github.io/">https://yz-liu-creater.github.io/</a>",
+  <span>avatar</span>: "<a href="https://yz-liu-creater.github.io/assets/yuzhe-portrait.webp" target="_blank" rel="noreferrer">https://yz-liu-creater.github.io/assets/yuzhe-portrait.webp</a>"
+}</code></pre>
+        </div>
+      </section>
     </main>
     <footer>
       <small>© 2026 Yuzhe Liu</small>

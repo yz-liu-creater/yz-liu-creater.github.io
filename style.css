@@ -456,6 +456,63 @@ html:lang(zh) .star {
   }
 }
 
+/* Link exchange */
+.exchange {
+  margin-top: clamp(44px, 6vw, 78px);
+}
+.exchange h2 {
+  font: 440 clamp(30px, 3vw, 40px)/1.2 var(--serif);
+  letter-spacing: -0.035em;
+}
+html:lang(zh) .exchange h2 {
+  font-size: clamp(26px, 2.5vw, 32px);
+  letter-spacing: 0.04em;
+}
+.exchange p {
+  margin-top: 10px;
+  font-size: 16px;
+  color: var(--text);
+}
+.link-snippet {
+  position: relative;
+  margin-top: 20px;
+  padding: 22px clamp(14px, 2.2vw, 30px);
+  background: color-mix(in srgb, var(--accent) 5%, var(--paper));
+  border-inline-start: 2px solid color-mix(in srgb, var(--accent) 55%, var(--paper));
+}
+.link-snippet pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14.5px/1.85 ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.link-snippet code {
+  font: inherit;
+}
+.link-snippet code span {
+  color: var(--accent);
+}
+.link-snippet a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.copy-link:not([hidden]) {
+  position: absolute;
+  right: 10px;
+  top: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 9px 11px;
+}
+.link-snippet [role="status"]:not(:empty) {
+  left: auto;
+  right: 6px;
+  bottom: calc(100% - 4px);
+}
+
 /* Research, projects and writing */
 .page-heading {
   font-size: clamp(54px, 5.5vw, 78px);
@@ -577,6 +634,12 @@ footer small {
   }
 }
 @media (max-width: 720px) {
+  .link-snippet pre {
+    font-size: 13px;
+  }
+  .exchange p {
+    font-size: 15px;
+  }
   body {
     width: 89%;
   }
