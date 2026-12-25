@@ -4,6 +4,7 @@ const translations = {
     "nav.researchs": "Researchs",
     "nav.projects": "Projects",
     "nav.blogs": "Blogs",
+    "nav.friends": "Friends",
     "nav.label": "Main navigation",
     "nav.skip": "Skip to content",
     "theme.toDark": "Switch to dark mode",
@@ -46,6 +47,7 @@ const translations = {
     "nav.researchs": "研究",
     "nav.projects": "项目",
     "nav.blogs": "博客",
+    "nav.friends": "友链",
     "nav.label": "主导航",
     "nav.skip": "跳到正文",
     "theme.toDark": "切换到深色模式",
@@ -203,6 +205,19 @@ if (portrait && lightbox?.showModal) {
     if (event.target === lightbox) lightbox.close();
   });
 }
+
+// Local file previews need an explicit filename for directory links.
+if (location.protocol === "file:") {
+  const friendsLink = document.querySelector('nav [data-i18n="nav.friends"]');
+  friendsLink.href = body.dataset.page === "friends" ? "index.html" : "friends/index.html";
+}
+
+document.querySelectorAll(".avatar img").forEach((img) => {
+  // Show the initials underneath if the avatar host is unavailable.
+  const fallback = () => img.remove();
+  img.addEventListener("error", fallback, { once: true });
+  if (img.complete && !img.naturalWidth) fallback();
+});
 
 // Do not count local previews.
 if (location.hostname === "yz-liu-creater.github.io") {
